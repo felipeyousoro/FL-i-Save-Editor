@@ -51,6 +51,7 @@ class EditorApp(ctk.CTk):
         self.gold_entry = None
         self.level_entries: dict[str, ctk.CTkEntry] = {}
         self.exp_entries: dict[str, ctk.CTkEntry] = {}
+        self.rank_entries: dict[str, ctk.CTkEntry] = {}
         if self.save is None:
             return
         if self.save.play is not None:
@@ -73,9 +74,12 @@ class EditorApp(ctk.CTk):
             ex = ctk.CTkEntry(r, width=100)
             ex.insert(0, str(exp))
             ex.pack(side="left", padx=4)
-            if not hasattr(self, "exp_entries"):
-                self.exp_entries = {}
             self.exp_entries[life["id"]] = ex
+            rk = self.save._life_rank.get(life["id"], (0, 0))[1]
+            rr = ctk.CTkEntry(r, width=60)
+            rr.insert(0, str(rk))
+            rr.pack(side="left", padx=4)
+            self.rank_entries[life["id"]] = rr
         if self.level_entries:
             ctk.CTkButton(self.fields, text="Save levels", command=self.save_levels).pack(pady=8)
 
@@ -98,6 +102,8 @@ class EditorApp(ctk.CTk):
                 self.save.set_life_level(life_id, int(entry.get()))
             for life_id, entry in self.exp_entries.items():
                 self.save.set_life_exp(life_id, int(entry.get()))
+            for life_id, entry in self.rank_entries.items():
+                self.save.set_life_rank(life_id, int(entry.get()))
             self.save.save(reason="level")
         except Exception as e:
             messagebox.showerror("FL-i Save Editor", str(e))

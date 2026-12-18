@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import container, pattern, safety
-from .fields import LIFE_NAMES, find_life_u16_map, find_life_u32_map
+from .fields import LIFE_NAMES, find_life_rank_map, find_life_u16_map, find_life_u32_map
 
 U16_MAX = 0xFFFF
 
@@ -53,6 +53,7 @@ class SaveFile:
     dirty: bool = False
     _life_lv: dict[str, tuple[int, int]] = field(default_factory=dict)
     _life_exp: dict[str, tuple[int, int]] = field(default_factory=dict)
+    _life_rank: dict[str, tuple[int, int]] = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: Path | str, key: bytes | None = None, schema: pattern.Schema | None = None) -> "SaveFile":
@@ -84,7 +85,12 @@ class SaveFile:
             exp = find_life_u32_map(gvas)
         except ValueError:
             exp = {}
-        return cls(path, raw, key, gvas, header, play, schema, full, False, lv, exp)
+        rank = {}
+        try:
+            rank = find_life_rank_map(gvas)
+        except ValueError:
+            rank = {}
+        return cls(path, raw, key, gvas, header, play, schema, full, False, lv, exp, rank)
 
     @property
     def save_game_version(self) -> int:
@@ -181,4 +187,15 @@ class SaveFile:
         off, _ = self._life_exp[life_id]
         self.gvas = self.gvas[:off] + struct.pack("<I", exp) + self.gvas[off + 4 :]
         self._life_exp[life_id] = (off, exp)
+        self.dirty = True
+
+    def set_life_rank(self, life_id: str, rank: int) -> None:
+        if life_id not in self._life_rank:
+            raise SaveFileError(f"unknown life id {life_id}")
+        rank = int(rank)
+        if not 0 <= rank <= 7:
+            raise SaveFileError("rank must be 0..7")
+        off, _ = self._life_rank[life_id]
+        self.gvas = self.gvas[:off] + bytes([rank]) + self.gvas[off + 1 :]
+        self._life_rank[life_id] = (off, rank)
         self.dirty = True

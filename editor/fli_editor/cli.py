@@ -31,6 +31,14 @@ def cmd_info(args) -> int:
     print(f"class\t{sf.save_class}")
     return 0
 
+def cmd_set_rank(args) -> int:
+    sf = SaveFile.load(_save_path(args))
+    sf.set_life_rank(args.life, args.rank)
+    if not args.dry_run:
+        sf.save(out=Path(args.out) if args.out else None, reason="rank")
+    print(f"set\t{args.life}\trank\t{args.rank}")
+    return 0
+
 def cmd_set_exp(args) -> int:
     sf = SaveFile.load(_save_path(args))
     sf.set_life_exp(args.life, args.exp)
@@ -101,6 +109,11 @@ def main(argv: list[str] | None = None) -> int:
     p_exp.add_argument("exp", type=int)
     p_exp.add_argument("--dry-run", action="store_true")
     p_exp.add_argument("--out")
+    p_rank = sub.add_parser("set-rank", help="set one Life license rank (0-7)")
+    p_rank.add_argument("life")
+    p_rank.add_argument("rank", type=int)
+    p_rank.add_argument("--dry-run", action="store_true")
+    p_rank.add_argument("--out")
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
     if args.cmd == "info":
         return cmd_info(args)
@@ -112,4 +125,6 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_set_level(args)
     if args.cmd == "set-exp":
         return cmd_set_exp(args)
+    if args.cmd == "set-rank":
+        return cmd_set_rank(args)
     return cmd_gui(args)
