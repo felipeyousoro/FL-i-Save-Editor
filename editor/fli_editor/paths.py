@@ -38,6 +38,8 @@ KEY_FILE = next(
 PATTERN_CANDIDATES = [
     r / "reference" / "pattern" / "fli_sav_pattern.txt" for r in _roots()
 ] + [
+    r / "reference" / "fli_save_editor" / "fli_sav_pattern.txt" for r in _roots()
+] + [
     r / "fli_sav_pattern.txt" for r in _roots()
 ] + [
     r / "local" / "fli_sav_pattern.txt" for r in _roots()

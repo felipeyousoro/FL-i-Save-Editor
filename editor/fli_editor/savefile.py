@@ -4,7 +4,7 @@ import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import container, pattern, safety
+from . import container, inventory, pattern, safety
 from .fields import (
     AREA_NAMES,
     LIFE_NAMES,
@@ -35,6 +35,19 @@ def parse_header(gvas: bytes, schema: pattern.Schema) -> tuple[dict, int]:
     header = pattern.decode_struct(cur, schema, "Header")
     return header, cur.i
 
+def _save_field_offset(gvas: bytes, schema: pattern.Schema, field: str) -> int:
+    cur = pattern.Cursor(gvas)
+    pattern.decode_struct(cur, schema, "Header")
+    save = schema.structs["SaveData"]
+    if save.get("super"):
+        pattern.decode_struct(cur, schema, save["super"])
+    for name, ptype in save["parameters"].items():
+        if name == field:
+            return cur.i
+        pattern.decode_value(cur, schema, ptype)
+    raise SaveFileError(f"{field} not in SaveData")
+
+
 def parse_play_data(gvas: bytes, schema: pattern.Schema) -> tuple[dict, int]:
     """Header + m_HeaderData + m_PlayData. Inventory and later groups may not match this save."""
     cur = pattern.Cursor(gvas)
@@ -60,6 +73,7 @@ class SaveFile:
     schema: pattern.Schema | None
     full_data: dict | None = None
     dirty: bool = False
+    inventory: inventory.Inventory | None = None
     _life_lv: dict[str, tuple[int, int]] = field(default_factory=dict)
     _life_exp: dict[str, tuple[int, int]] = field(default_factory=dict)
     _life_rank: dict[str, tuple[int, int]] = field(default_factory=dict)
@@ -117,7 +131,13 @@ class SaveFile:
             areas = find_area_status(gvas)
         except ValueError:
             areas = {}
-        return cls(path, raw, key, gvas, header, play, schema, full, False, lv, exp, rank, areas)
+        inv = None
+        try:
+            inv_start = _save_field_offset(gvas, schema, "m_InventoryStatus")
+            inv = inventory.parse_inventory(gvas, inv_start)
+        except (pattern.PatternError, SaveFileError, KeyError, struct.error):
+            inv = None
+        return cls(path, raw, key, gvas, header, play, schema, full, False, inv, lv, exp, rank, areas)
 
     @property
     def save_game_version(self) -> int:
@@ -399,19 +419,57 @@ class SaveFile:
         self.dirty = True
 
     def inventory_categories(self) -> list[str]:
-        if self.full_data is None:
+        if self.inventory is None:
             return []
-        inv = self.full_data["saveData"]["m_InventoryStatus"]
-        return [k for k, v in inv.items() if k.startswith("inv") and isinstance(v, list)]
+        return [name for name, _kind, _label in inventory.POCKETS if name in self.inventory.pockets]
+
+    def stacks(self) -> list[dict]:
+        if self.inventory is None:
+            return []
+        return inventory.stacks(self.inventory)
 
     def set_stock(self, category: str, index: int, stock: int) -> None:
-        if self.full_data is None:
+        if self.inventory is None:
             raise SaveFileError(
-                "inventory layout on this save does not match the 2.2.0 pattern; stack edits need an updated schema"
+                "inventory layout on this save does not match the parsed pocket layout; stack edits need that slice"
             )
-        it = self.full_data["saveData"]["m_InventoryStatus"][category][index]
-        if "stockNum" not in it:
+        items = self.inventory.pockets.get(category)
+        if items is None:
+            raise SaveFileError(f"unknown pocket {category}")
+        if not 0 <= index < len(items):
+            raise SaveFileError(f"{category} index {index} out of range")
+        it = items[index]
+        if "stockNum" not in it or "stock_offset" not in it:
             raise SaveFileError(f"{category} items are not stackable")
-        if not 1 <= int(stock) <= 0xFFFF:
+        stock = int(stock)
+        if not 1 <= stock <= 0xFFFF:
             raise SaveFileError("stock must be 1..65535")
-        raise SaveFileError("full-body rewrite is not enabled until inventory roundtrips")
+        off = it["stock_offset"]
+        self.gvas = self.gvas[:off] + struct.pack("<H", stock) + self.gvas[off + 2 :]
+        it["stockNum"] = stock
+        self.dirty = True
+
+    def add_item(self, category: str, item_id: str, stock: int = 1) -> int:
+        if self.inventory is None:
+            raise SaveFileError("inventory did not parse")
+        items = self.inventory.pockets.get(category)
+        if items is None:
+            raise SaveFileError(f"unknown pocket {category}")
+        want = inventory.name_bytes(item_id)
+        for index, it in enumerate(items):
+            if not inventory.is_empty_id(it.get("ItemId")):
+                continue
+            have = inventory.name_bytes(it.get("ItemId"))
+            if len(have) != len(want):
+                continue
+            off = it["item_offset"]
+            self.gvas = self.gvas[:off] + want + self.gvas[off + len(have) :]
+            it["ItemId"] = item_id
+            if "stockNum" in it:
+                self.set_stock(category, index, stock)
+            else:
+                self.dirty = True
+            return index
+        raise SaveFileError(
+            f"{category} has no empty slot whose ItemId field is the same size as {item_id}"
+        )

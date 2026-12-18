@@ -198,7 +198,7 @@ def _load_png(path: Path) -> Image.Image | None:
         im = im.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
     return im
 
-@lru_cache(maxsize=64)
+@lru_cache(maxsize=512)
 def image(name: str) -> Image.Image:
     filename = ICON_FILES.get(name, f"{name}.png")
     png = _load_png(icons_dir() / filename)

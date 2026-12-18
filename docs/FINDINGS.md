@@ -59,12 +59,12 @@ Checked with our parser and `fli_sav_pattern.txt` on the 204,928-byte file.
 | `m_HeaderData` | Parses (49 bytes). |
 | `m_PlayData` | Parses. `Money` is s32 **205173**. `playTime` u32 present. |
 | `m_FlagStatus` | Parses (ends at offset 166510). |
-| `m_InventoryStatus` | **Fails.** Pattern expects `Array<InventoryInfoConsume>` first; this file has other bytes (`00 00 4e 6f 6e 65 00…`). Full parse→reserialize is **not** possible with the 2.2.0 layout. |
+| `m_InventoryStatus` | **Parses** on the Steam `*gamedata.bin` with a local layout: consume starts with `00 00 None\0` plus a u16 (63 on this file), then stack records with no array count. Later pockets use a u32 count. `InventoryInfoCore` has no `creatorItemShapeId`. Equip add-status is `u8 Type` + `s32 Value`. The slice 166510–958461 re-encodes byte-exact. Full SaveData still does not, because later groups may differ. |
 | Life levels | `Map<Name,u16>` of `life0000`–`life0014` is still present later in the body (Brand New level 3). Located by scanning, not by walking inventory. |
 
-Edits on this file patch scalars in the unpacked GVAS, then recompress. Do not rewrite the whole SaveData tree until inventory layout is updated. `set-stock` refuses until `m_InventoryStatus` parses.
+Edits on this file patch scalars in the unpacked GVAS, then recompress. Inventory stack counts patch the `stockNum` u16 in place. Do not rewrite the whole SaveData tree.
 
-Checked again 2026-12-18: the workspace copy of the save is not present, so the `None` prefix at inventory was not re-dumped. The 2.2.0 pattern still starts `InventoryStatusDataP` with `Array<InventoryInfoConsume>`. The Inventory page is withheld until that parse is byte-exact on a real file. Adding an item to a pocket is withheld for the same reason: it needs a free slot in a parsed `inv*` array.
+Empty slots store ItemId as the 4-character name `None` (9 bytes). Typical item ids are longer, so filling an empty slot without inserting bytes only works when the new id encodes to the same size.
 
 `FlagStatus_P` already walks on this layout (ends at GVAS offset 166510). It contains `skillPanelBitFlag` and `skillPanelUnlockBitFlag` as `Array<u8>`. The mapping from those bits to a Life's board nodes is not confirmed, so the Skills page is withheld.
 

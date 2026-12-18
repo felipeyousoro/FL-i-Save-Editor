@@ -6,14 +6,15 @@ from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
 
-from . import __version__, container, icons, paths, safety, steam, theme
+from . import __version__, container, icons, inventory, paths, safety, steam, theme
 from .fields import LIFE_GROUPS
 from .savefile import S32_MAX, SaveFile
 
-TAB_NAMES = ("Player", "Lives", "Ginormosia", "Records", "Backups")
+TAB_NAMES = ("Player", "Lives", "Inventory", "Ginormosia", "Records", "Backups")
 TAB_ICONS = {
     "Player": "name",
     "Lives": "life0003",
+    "Inventory": "gold",
     "Ginormosia": "island",
     "Records": "exp",
     "Backups": "backup",
@@ -62,6 +63,12 @@ class EditorApp(ctk.CTk):
         self.area_release: dict[str, ctk.CTkEntry] = {}
         self.area_points: dict[str, ctk.CTkEntry] = {}
         self.record_entries: dict[str, ctk.CTkEntry] = {}
+        self._item_names = inventory.load_item_names()
+        self._inv_pocket = "invConsume"
+        self._inv_filter = ""
+        self._inv_show_empty = False
+        self._inv_selected: tuple[str, int] | None = None
+        self.inv_qty: ctk.CTkEntry | None = None
         self._nav: dict[str, ctk.CTkButton] = {}
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._build()
@@ -289,6 +296,8 @@ class EditorApp(ctk.CTk):
         self.player_scroll.pack(fill="both", expand=True)
         self.lives_scroll = ctk.CTkScrollableFrame(self.pages["Lives"], fg_color="transparent")
         self.lives_scroll.pack(fill="both", expand=True)
+        self.inv_scroll = ctk.CTkScrollableFrame(self.pages["Inventory"], fg_color="transparent")
+        self.inv_scroll.pack(fill="both", expand=True)
         self.gin_scroll = ctk.CTkScrollableFrame(self.pages["Ginormosia"], fg_color="transparent")
         self.gin_scroll.pack(fill="both", expand=True)
         self.records_scroll = ctk.CTkScrollableFrame(self.pages["Records"], fg_color="transparent")
@@ -428,6 +437,7 @@ class EditorApp(ctk.CTk):
         self._images.clear()
         self._clear(self.player_scroll)
         self._clear(self.lives_scroll)
+        self._clear(self.inv_scroll)
         self._clear(self.gin_scroll)
         self._clear(self.records_scroll)
         self.gold_entry = None
@@ -452,6 +462,7 @@ class EditorApp(ctk.CTk):
             return
         self._fill_player()
         self._fill_lives()
+        self._fill_inventory()
         self._fill_ginormosia()
         self._fill_records()
         self._fill_backups()
@@ -652,6 +663,133 @@ class EditorApp(ctk.CTk):
             store[sel["id"]] = e
         self._primary(side, "Apply", self.apply_lives, width=100).pack(pady=(4, 16))
 
+    def _item_label(self, item_id: str) -> str:
+        return self._item_names.get(item_id, item_id)
+
+    def _fill_inventory(self) -> None:
+        self._clear(self.inv_scroll)
+        self.inv_qty = None
+        if self.save is None:
+            self._muted(self.inv_scroll, "Open a save first.", anchor="w").pack(fill="x", padx=8, pady=8)
+            return
+        if self.save.inventory is None:
+            self._muted(
+                self.inv_scroll,
+                "Inventory pockets did not round-trip on this save.",
+                anchor="w",
+            ).pack(fill="x", padx=8, pady=8)
+            return
+        chips = ctk.CTkFrame(self.inv_scroll, fg_color="transparent")
+        chips.pack(fill="x", padx=4, pady=(8, 4))
+        for name, _kind, label in inventory.POCKETS:
+            if name not in self.save.inventory.pockets:
+                continue
+            btn = ctk.CTkButton(
+                chips,
+                text=label,
+                width=110,
+                height=28,
+                command=lambda n=name: self._select_pocket(n),
+                fg_color=theme.INPUT if name == self._inv_pocket else "transparent",
+                hover_color=theme.BORDER,
+                text_color=theme.GOLD if name == self._inv_pocket else theme.MUTED,
+                border_width=1,
+                border_color=theme.BORDER,
+                corner_radius=theme.RADIUS_SM,
+            )
+            btn.pack(side="left", padx=2, pady=2)
+        tools = ctk.CTkFrame(self.inv_scroll, fg_color="transparent")
+        tools.pack(fill="x", padx=8, pady=4)
+        self._muted(tools, "Filter", width=50, anchor="w").pack(side="left")
+        filt = self._entry(tools, width=220)
+        filt.insert(0, self._inv_filter)
+        filt.pack(side="left", padx=6)
+
+        def _apply_filter(_e=None) -> None:
+            self._inv_filter = filt.get().strip()
+            self._fill_inventory()
+
+        filt.bind("<Return>", _apply_filter)
+        self._secondary(tools, "Search", lambda: _apply_filter(), width=80).pack(side="left", padx=4)
+        empty_txt = "Hide empty" if self._inv_show_empty else "Show empty"
+        self._secondary(tools, empty_txt, self._toggle_empty_slots, width=110).pack(side="left", padx=4)
+        stacks = [
+            s
+            for s in self.save.stacks()
+            if s["pocket"] == self._inv_pocket and (self._inv_show_empty or not s["empty"])
+        ]
+        needle = self._inv_filter.lower()
+        if needle:
+            stacks = [
+                s
+                for s in stacks
+                if needle in s["id"].lower() or needle in self._item_label(s["id"]).lower()
+            ]
+        grid = ctk.CTkFrame(self.inv_scroll, fg_color="transparent")
+        grid.pack(fill="both", expand=True, padx=4, pady=8)
+        if not stacks:
+            self._muted(grid, "No stacks in this pocket.", anchor="w").pack(fill="x", padx=8, pady=8)
+        for i, stack in enumerate(stacks[:400]):
+            col = i % 8
+            row = i // 8
+            selected = self._inv_selected == (stack["pocket"], stack["index"])
+            cell = ctk.CTkButton(
+                grid,
+                text=str(stack["stock"] if stack["kind"] == "stack" else stack["index"]),
+                image=self._ctk_icon(stack["id"], 28),
+                compound="top",
+                width=72,
+                height=72,
+                command=lambda s=stack: self._select_stack(s["pocket"], s["index"]),
+                fg_color=theme.INPUT if selected else theme.CARD,
+                hover_color=theme.BORDER,
+                text_color=theme.TEXT,
+                border_width=1,
+                border_color=theme.GOLD if selected else theme.BORDER,
+            )
+            cell.grid(row=row, column=col, padx=3, pady=3)
+        detail = self._card(self.inv_scroll)
+        detail.pack(fill="x", padx=4, pady=(4, 12))
+        if self._inv_selected is None and stacks:
+            self._inv_selected = (stacks[0]["pocket"], stacks[0]["index"])
+        chosen = None
+        if self._inv_selected:
+            for s in self.save.stacks():
+                if (s["pocket"], s["index"]) == self._inv_selected:
+                    chosen = s
+                    break
+        if chosen is None:
+            self._muted(detail, "Select a stack.", anchor="w").pack(fill="x", padx=14, pady=12)
+            return
+        self._heading(detail, self._item_label(chosen["id"])).pack(anchor="w", padx=14, pady=(12, 2))
+        self._muted(detail, f"{chosen['label']} · slot {chosen['index']} · {chosen['id']}", anchor="w").pack(
+            fill="x", padx=14
+        )
+        if chosen["kind"] == "stack":
+            row = ctk.CTkFrame(detail, fg_color="transparent")
+            row.pack(fill="x", padx=14, pady=8)
+            self._muted(row, "Quantity", width=80, anchor="w").pack(side="left")
+            self.inv_qty = self._entry(row, width=100)
+            self.inv_qty.insert(0, str(chosen["stock"]))
+            self.inv_qty.pack(side="left")
+            self._primary(row, "Apply", self.apply_inventory, width=100).pack(side="left", padx=8)
+        else:
+            extra = f"grade {chosen.get('title')} · quality {chosen.get('quality')}"
+            self._muted(detail, extra, anchor="w").pack(fill="x", padx=14, pady=(0, 12))
+
+    def _select_pocket(self, name: str) -> None:
+        self._inv_pocket = name
+        self._inv_selected = None
+        self._fill_inventory()
+
+    def _toggle_empty_slots(self) -> None:
+        self._inv_show_empty = not self._inv_show_empty
+        self._fill_inventory()
+
+    def _select_stack(self, pocket: str, index: int) -> None:
+        self._inv_selected = (pocket, index)
+        self._fill_inventory()
+
     def _fill_ginormosia(self) -> None:
         ahead = ctk.CTkFrame(self.gin_scroll, fg_color="transparent")
         ahead.pack(fill="x", pady=(12, 8), padx=4)
@@ -802,6 +940,9 @@ class EditorApp(ctk.CTk):
             )
         for rec_id, entry in self.record_entries.items():
             self.save.set_record(rec_id, int(entry.get()))
+        if self.inv_qty is not None and self._inv_selected is not None:
+            pocket, index = self._inv_selected
+            self.save.set_stock(pocket, index, int(self.inv_qty.get()))
 
     def apply_player(self) -> None:
         if self.save is None:
@@ -839,6 +980,19 @@ class EditorApp(ctk.CTk):
             return
         self._mark_dirty()
         self._set_status("Life fields kept in memory. Write save to put them on disk.")
+
+    def apply_inventory(self) -> None:
+        if self.save is None or self.inv_qty is None or self._inv_selected is None:
+            return
+        pocket, index = self._inv_selected
+        try:
+            self.save.set_stock(pocket, index, int(self.inv_qty.get()))
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            self._set_status(str(e))
+            return
+        self._mark_dirty()
+        self._set_status("Stack quantity kept in memory. Write save to put it on disk.")
 
     def apply_areas(self) -> None:
         if self.save is None:

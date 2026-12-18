@@ -27,6 +27,7 @@ Each phase ends with one Conventional Commit.
 | 19 | Lives as grouped cards | `feat: show lives as cards` |
 | 20 | Restore backups from the editor | `feat: restore backups from the editor` |
 | 21 | Inventory stacks (parse gate) | `feat: edit inventory stacks` |
+| 30 | Inventory pockets and stack counts | `fix: parse inventory pockets and edit stacks` |
 | 22 | Add item (blocked on inventory parse) | `feat: add an item into a pocket` |
 | 23 | Skill boards (bit map unconfirmed) | `feat: edit skill boards` |
 | 24 | Appearance (blocked past inventory) | `feat: edit appearance` |
