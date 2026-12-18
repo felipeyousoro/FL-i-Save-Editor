@@ -68,6 +68,8 @@ Checked again 2026-12-18: the workspace copy of the save is not present, so the 
 
 `FlagStatus_P` already walks on this layout (ends at GVAS offset 166510). It contains `skillPanelBitFlag` and `skillPanelUnlockBitFlag` as `Array<u8>`. The mapping from those bits to a Life's board nodes is not confirmed, so the Skills page is withheld.
 
+`AvatarStatusBodyParam` in the 2.2.0 pattern names hair, face, voice, and color ids. That struct lives on `m_AvatarStatus` after inventory, so it is not walked on this file. The Appearance page is withheld until those names are scanned in the GVAS or the tree parses past inventory.
+
 ## Known field paths
 
 | What | Path |
