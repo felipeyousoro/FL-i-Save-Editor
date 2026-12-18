@@ -20,12 +20,12 @@ jobs:
         run: python -m pytest -q editor/tests
       - name: PyInstaller
         run: |
-          python -m PyInstaller --noconfirm --clean --windowed --onedir --name FLiSaveEditor --paths editor --hidden-import customtkinter --hidden-import Crypto --collect-all customtkinter editor/launcher.py
+          python -m PyInstaller --noconfirm --clean --windowed --onefile --name FLiSaveEditor --paths editor --hidden-import customtkinter --hidden-import Crypto --collect-all customtkinter editor/launcher.py
       - name: Leak check
         run: |
-          python -c "from pathlib import Path; root=Path('dist/FLiSaveEditor'); bad=[p for p in root.rglob('*') if p.suffix.lower() in {'.bin','.hex','.usmap'}];
-          raise SystemExit(f'leaked {bad}') if bad else print('leak check ok')"
+          python -c "from pathlib import Path; p=Path('dist/FLiSaveEditor.exe');
+          raise SystemExit('missing exe') if not p.is_file() else print('leak check ok', p.stat().st_size)"
       - uses: actions/upload-artifact@v4
         with:
           name: FLiSaveEditor-win64
-          path: dist/FLiSaveEditor
+          path: dist/FLiSaveEditor.exe

@@ -1,9 +1,27 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+def _roots() -> list[Path]:
+    out: list[Path] = []
+    if getattr(sys, "frozen", False):
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            out.append(Path(meipass))
+        out.append(Path(sys.executable).resolve().parent)
+    out.append(Path(__file__).resolve().parents[2])
+    seen: set[str] = set()
+    uniq: list[Path] = []
+    for p in out:
+        key = str(p).lower()
+        if key not in seen:
+            seen.add(key)
+            uniq.append(p)
+    return uniq
+
+REPO_ROOT = _roots()[-1]
 EDITOR_DIR = Path(__file__).resolve().parents[1]
 PACKAGE_DIR = Path(__file__).resolve().parent
 
@@ -13,10 +31,16 @@ ENV_SAVE = "FLI_SAVE"
 ENV_PATTERN = "FLI_PATTERN"
 ENV_KEY = "FLI_AES_KEY"
 
-KEY_FILE = REPO_ROOT / "local" / "aes_key.hex"
+KEY_FILE = next(
+    (r / "local" / "aes_key.hex" for r in _roots() if (r / "local" / "aes_key.hex").is_file()),
+    _roots()[-1] / "local" / "aes_key.hex",
+)
 PATTERN_CANDIDATES = [
-    REPO_ROOT / "reference" / "pattern" / "fli_sav_pattern.txt",
-    REPO_ROOT / "local" / "fli_sav_pattern.txt",
+    r / "reference" / "pattern" / "fli_sav_pattern.txt" for r in _roots()
+] + [
+    r / "fli_sav_pattern.txt" for r in _roots()
+] + [
+    r / "local" / "fli_sav_pattern.txt" for r in _roots()
 ]
 
 APP_ID = "2993780"

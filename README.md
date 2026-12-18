@@ -30,4 +30,4 @@ Every write makes a SHA-256 backup under `%LOCALAPPDATA%\FLiSaveEditor\backups\`
 
 Do not commit save files or keys.
 
-Windows exe: GitHub Actions workflow `.github/workflows/windows-exe.yml` (Python 3.15, PyInstaller onedir). It must not contain `*.bin`, `*.hex`, or `*.usmap`.
+Windows exe: GitHub Actions workflow `.github/workflows/windows-exe.yml` (Python 3.15, PyInstaller **onefile** `FLiSaveEditor.exe`). Local build: `python -m PyInstaller --windowed --onefile --name FLiSaveEditor --paths editor editor/launcher.py` then run `dist\FLiSaveEditor.exe`. Do not copy only the onedir `FLiSaveEditor.exe` without `_internal`.
