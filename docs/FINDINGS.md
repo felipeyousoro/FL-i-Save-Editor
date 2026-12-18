@@ -74,6 +74,8 @@ Checked again 2026-12-18: the workspace copy of the save is not present, so the 
 
 `RecipeStatusP.recipeInfoMap` sits after inventory. `FlagStatus_P` already has `GlobalLibraryFlag` / `GlobalLibraryNewFlag`, but those bits are not mapped to recipes, encyclopedia rows, or gifts. The Collection page is withheld.
 
+Workshop crafts need a parsed inventory slot plus `InventoryInfoEquip` grade, quality, bonus, and skills. Those sit in `m_InventoryStatus`. The Workshop page is withheld until inventory round-trips.
+
 ## Known field paths
 
 | What | Path |
