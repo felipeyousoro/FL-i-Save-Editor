@@ -22,5 +22,6 @@ Each phase ends with one Conventional Commit.
 | 15 | Ginormosia area rank, unlock, points | `feat: edit ginormosia area ranks` |
 
 | 16 | Window never shows or accepts the save key | `refactor: drop the save key from the window` |
+| 17 | Sidebar shell, in-memory edits, save list | `feat: open saves from a sidebar shell` |
 
 Later UI work is one phase per Conventional Commit (sidebar shell, then player, lives, backups, inventory, and later screens). Live editing is not a phase.

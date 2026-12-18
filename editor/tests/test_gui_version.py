@@ -16,16 +16,17 @@ def test_labels_exist():
         assert not hasattr(app, "key_entry")
         assert app.game_entry is not None
         assert not hasattr(app, "extract_key")
-        assert hasattr(app, "apply_changes")
+        assert hasattr(app, "write_save")
         assert hasattr(app, "backup_save")
         assert hasattr(app, "save_and_launch")
-        assert app.tabs.get() in {"Player", "Lives", "Ginormosia", "Settings"}
-        app.tabs.set("Lives")
-        app.tabs.set("Ginormosia")
-        app.tabs.set("Settings")
-        app.tabs.set("Player")
+        assert app._page in {"Player", "Lives", "Ginormosia", "Backups"}
+        app.set_page("Lives")
+        app.set_page("Ginormosia")
+        app.set_page("Backups")
+        app.set_page("Player")
         assert app.lives_scroll is not None
-        assert app.settings_scroll is not None
+        assert app.backup_scroll is not None
+        assert app.save_menu is not None
         assert "ready to edit" in app.status_label.cget("text") or "Open a" in app.status_label.cget("text")
     finally:
         app.destroy()

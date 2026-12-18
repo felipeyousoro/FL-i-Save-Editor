@@ -4,7 +4,7 @@
 |---|---|---|
 | Live edit | Not built | User rule: game closed, binary only. |
 | GUI | customtkinter | Native Python window. |
-| GUI chrome | Navy-slate CustomTkinter shell, gold tab underline, collapsible game-exe card | Version pills still read `SaveGameVersion` from the file. The window never displays the save key. |
+| GUI chrome | Navy-slate CustomTkinter sidebar, header pills, collapsible files card | Version pills still read `SaveGameVersion` from the file. The window never displays the save key. Edits stay in memory until Write save. |
 | Editor icons | Wiki HUD PNGs in `assets/icons/`, then drawn glyphs | Life hex icons, Ginormosia region icons, Dosh, EXP, and rank come from fantasylife.wiki.gg (CC-BY-SA). Missing files still fall back to glyphs. |
 | Save & launch | `steam://rungameid/2993780` after apply | Direct shipping-exe start writes a different save folder. Agent rules forbid EAC launch changes. |
 | Ginormosia ranks | Scan `map200000_area001`–`015`, patch the 6-byte area record in place | `m_HugeMapStatusP` sits after the inventory parse failure. |
