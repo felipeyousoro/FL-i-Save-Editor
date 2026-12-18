@@ -254,3 +254,19 @@ class SaveFile:
         self._patch_ascii_string(start + 4, stored_len, name)
         if self.play is not None:
             self.play["islandName"] = name
+
+    @property
+    def play_time_seconds(self) -> int:
+        if self.play is None:
+            raise SaveFileError("PlayData did not parse")
+        return int(self.play["playTime"])
+
+    @play_time_seconds.setter
+    def play_time_seconds(self, value: int) -> None:
+        value = int(value)
+        if not 0 <= value <= 0xFFFFFFFF:
+            raise SaveFileError("play time out of u32 range")
+        cur, _ptype = self._play_cursor_at("playTime")
+        self.gvas = self.gvas[: cur.i] + struct.pack("<I", value) + self.gvas[cur.i + 4 :]
+        self.play["playTime"] = value
+        self.dirty = True

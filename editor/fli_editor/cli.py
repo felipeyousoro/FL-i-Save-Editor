@@ -31,6 +31,14 @@ def cmd_info(args) -> int:
     print(f"class\t{sf.save_class}")
     return 0
 
+def cmd_set_play_time(args) -> int:
+    sf = SaveFile.load(_save_path(args))
+    sf.play_time_seconds = args.seconds
+    if not args.dry_run:
+        sf.save(out=Path(args.out) if args.out else None, reason="playtime")
+    print(f"play_time\t{sf.play_time_seconds}")
+    return 0
+
 def cmd_set_island(args) -> int:
     sf = SaveFile.load(_save_path(args))
     sf.island_name = args.name
@@ -139,6 +147,10 @@ def main(argv: list[str] | None = None) -> int:
     p_island.add_argument("name")
     p_island.add_argument("--dry-run", action="store_true")
     p_island.add_argument("--out")
+    p_pt = sub.add_parser("set-play-time", help="set play time in seconds")
+    p_pt.add_argument("seconds", type=int)
+    p_pt.add_argument("--dry-run", action="store_true")
+    p_pt.add_argument("--out")
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
     if args.cmd == "info":
         return cmd_info(args)
@@ -156,4 +168,6 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_set_name(args)
     if args.cmd == "set-island":
         return cmd_set_island(args)
+    if args.cmd == "set-play-time":
+        return cmd_set_play_time(args)
     return cmd_gui(args)
