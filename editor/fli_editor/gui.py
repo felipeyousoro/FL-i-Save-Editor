@@ -69,6 +69,8 @@ class EditorApp(ctk.CTk):
         self._inv_show_empty = False
         self._inv_selected: tuple[str, int] | None = None
         self.inv_qty: ctk.CTkEntry | None = None
+        self.inv_add_search: ctk.CTkEntry | None = None
+        self.inv_add_qty: ctk.CTkEntry | None = None
         self._nav: dict[str, ctk.CTkButton] = {}
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._build()
@@ -776,6 +778,15 @@ class EditorApp(ctk.CTk):
         else:
             extra = f"grade {chosen.get('title')} · quality {chosen.get('quality')}"
             self._muted(detail, extra, anchor="w").pack(fill="x", padx=14, pady=(0, 12))
+        add = ctk.CTkFrame(detail, fg_color="transparent")
+        add.pack(fill="x", padx=14, pady=(0, 12))
+        self._muted(add, "Add by name", width=90, anchor="w").pack(side="left")
+        self.inv_add_search = self._entry(add, width=200)
+        self.inv_add_search.pack(side="left", padx=4)
+        self.inv_add_qty = self._entry(add, width=70)
+        self.inv_add_qty.insert(0, "1")
+        self.inv_add_qty.pack(side="left", padx=4)
+        self._primary(add, "Add to pocket", self.add_inventory_item, width=130).pack(side="left", padx=4)
 
     def _select_pocket(self, name: str) -> None:
         self._inv_pocket = name
@@ -993,6 +1004,34 @@ class EditorApp(ctk.CTk):
             return
         self._mark_dirty()
         self._set_status("Stack quantity kept in memory. Write save to put it on disk.")
+
+    def add_inventory_item(self) -> None:
+        if self.save is None or self.inv_add_search is None:
+            return
+        query = self.inv_add_search.get().strip().lower()
+        if not query:
+            messagebox.showinfo("FL-i Save Editor", "Type an item name or id.")
+            return
+        matches = [
+            item_id
+            for item_id, label in self._item_names.items()
+            if query == item_id.lower() or query in label.lower()
+        ]
+        if not matches:
+            messagebox.showinfo("FL-i Save Editor", "No item name matched that search.")
+            return
+        item_id = matches[0]
+        try:
+            qty = int(self.inv_add_qty.get()) if self.inv_add_qty is not None else 1
+            index = self.save.add_item(self._inv_pocket, item_id, qty)
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            self._set_status(str(e))
+            return
+        self._inv_selected = (self._inv_pocket, index)
+        self._mark_dirty()
+        self._fill_inventory()
+        self._set_status(f"Added {self._item_label(item_id)} in slot {index}. Write save to put it on disk.")
 
     def apply_areas(self) -> None:
         if self.save is None:

@@ -64,7 +64,7 @@ Checked with our parser and `fli_sav_pattern.txt` on the 204,928-byte file.
 
 Edits on this file patch scalars in the unpacked GVAS, then recompress. Inventory stack counts patch the `stockNum` u16 in place. Do not rewrite the whole SaveData tree.
 
-Empty slots store ItemId as the 4-character name `None` (9 bytes). Typical item ids are longer, so filling an empty slot without inserting bytes only works when the new id encodes to the same size.
+Empty slots store ItemId as the 4-character name `None` (9 bytes). Typical item ids are longer, so filling an empty slot without inserting bytes only works when the new id encodes to the same size. `add_item` refuses when no empty slot has that stored length.
 
 `FlagStatus_P` already walks on this layout (ends at GVAS offset 166510). It contains `skillPanelBitFlag` and `skillPanelUnlockBitFlag` as `Array<u8>`. The mapping from those bits to a Life's board nodes is not confirmed, so the Skills page is withheld.
 
