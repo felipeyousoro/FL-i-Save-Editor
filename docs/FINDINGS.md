@@ -76,6 +76,8 @@ Checked again 2026-12-18: the workspace copy of the save is not present, so the 
 
 Workshop crafts need a parsed inventory slot plus `InventoryInfoEquip` grade, quality, bonus, and skills. Those sit in `m_InventoryStatus`. The Workshop page is withheld until inventory round-trips.
 
+`PLAY_DATA_P.playCountData` (`PLAY_DATA_COUNT`) parses with play data. Integer counters there are editable. `startDateTime` and `saveDateTime` are s64 ticks shown read-only. Maps and the `islandPurchaseNums` array are left alone.
+
 ## Known field paths
 
 | What | Path |

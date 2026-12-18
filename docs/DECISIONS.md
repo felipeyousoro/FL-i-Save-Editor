@@ -17,3 +17,4 @@
 | Real save in CI | No | Tests use a synthetic container. Local tests may use `FLI_SAVE` and the game exe. |
 | Product name | FL-i Save Editor | Window title and exe `FLiSaveEditor`. |
 | Backups | `%LOCALAPPDATA%\FLiSaveEditor\backups\` | SHA-256 next to each copy. |
+| Play records | Patch `playCountData` ints in place | Nested in parsed `m_PlayData`; maps and arrays stay untouched. |

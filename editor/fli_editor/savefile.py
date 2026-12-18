@@ -8,6 +8,7 @@ from . import container, pattern, safety
 from .fields import (
     AREA_NAMES,
     LIFE_NAMES,
+    RECORD_INT_FIELDS,
     find_area_status,
     find_character_name,
     find_life_rank_map,
@@ -176,6 +177,66 @@ class SaveFile:
                 return cur, ptype
             pattern.decode_value(cur, self.schema, ptype)
         raise SaveFileError(f"{field} not in PLAY_DATA_P")
+
+    def _count_cursor_at(self, field: str) -> tuple[pattern.Cursor, object]:
+        cur, ptype = self._play_cursor_at("playCountData")
+        type_name = ptype if isinstance(ptype, str) else ptype
+        st = self.schema.structs[type_name]
+        if st.get("super"):
+            pattern.decode_struct(cur, self.schema, st["super"])
+        for param, ctype in st["parameters"].items():
+            if param == field:
+                return cur, ctype
+            pattern.decode_value(cur, self.schema, ctype)
+        raise SaveFileError(f"{field} not in PLAY_DATA_COUNT")
+
+    def records(self) -> list[dict]:
+        if self.play is None:
+            return []
+        counts = self.play.get("playCountData") or {}
+        if not isinstance(counts, dict):
+            return []
+        out = []
+        for key, label in RECORD_INT_FIELDS:
+            if key not in counts:
+                continue
+            out.append({"id": key, "name": label, "value": int(counts[key])})
+        return out
+
+    def set_record(self, key: str, value: int) -> None:
+        if self.play is None:
+            raise SaveFileError("PlayData did not parse")
+        names = {k for k, _ in RECORD_INT_FIELDS}
+        if key not in names:
+            raise SaveFileError(f"unknown record {key}")
+        value = int(value)
+        if not 0 <= value <= 0xFFFFFFFF:
+            raise SaveFileError("record out of range")
+        cur, ctype = self._count_cursor_at(key)
+        type_name = ctype if isinstance(ctype, str) else ctype
+        if type_name == "s32":
+            if value > S32_MAX:
+                raise SaveFileError("record out of s32 range")
+            blob = struct.pack("<i", value)
+            n = 4
+        elif type_name == "u32":
+            blob = struct.pack("<I", value)
+            n = 4
+        else:
+            raise SaveFileError(f"{key} is not an int field")
+        self.gvas = self.gvas[: cur.i] + blob + self.gvas[cur.i + n :]
+        counts = self.play.setdefault("playCountData", {})
+        counts[key] = value
+        self.dirty = True
+
+    def play_datetimes(self) -> dict[str, int]:
+        if self.play is None:
+            return {}
+        out = {}
+        for key in ("startDateTime", "saveDateTime"):
+            if key in self.play:
+                out[key] = int(self.play[key])
+        return out
 
     @property
     def money(self) -> int:

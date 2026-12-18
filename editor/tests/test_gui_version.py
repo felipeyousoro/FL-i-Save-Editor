@@ -19,9 +19,10 @@ def test_labels_exist():
         assert hasattr(app, "write_save")
         assert hasattr(app, "backup_save")
         assert hasattr(app, "save_and_launch")
-        assert app._page in {"Player", "Lives", "Ginormosia", "Backups"}
+        assert app._page in {"Player", "Lives", "Ginormosia", "Records", "Backups"}
         app.set_page("Lives")
         app.set_page("Ginormosia")
+        app.set_page("Records")
         app.set_page("Backups")
         app.set_page("Player")
         assert app.lives_scroll is not None

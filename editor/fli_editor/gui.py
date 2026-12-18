@@ -10,8 +10,14 @@ from . import __version__, container, icons, paths, safety, steam, theme
 from .fields import LIFE_GROUPS
 from .savefile import S32_MAX, SaveFile
 
-TAB_NAMES = ("Player", "Lives", "Ginormosia", "Backups")
-TAB_ICONS = {"Player": "name", "Lives": "life0003", "Ginormosia": "island", "Backups": "backup"}
+TAB_NAMES = ("Player", "Lives", "Ginormosia", "Records", "Backups")
+TAB_ICONS = {
+    "Player": "name",
+    "Lives": "life0003",
+    "Ginormosia": "island",
+    "Records": "exp",
+    "Backups": "backup",
+}
 
 
 def format_play_time(seconds: int) -> str:
@@ -55,6 +61,7 @@ class EditorApp(ctk.CTk):
         self.area_now: dict[str, ctk.CTkEntry] = {}
         self.area_release: dict[str, ctk.CTkEntry] = {}
         self.area_points: dict[str, ctk.CTkEntry] = {}
+        self.record_entries: dict[str, ctk.CTkEntry] = {}
         self._nav: dict[str, ctk.CTkButton] = {}
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._build()
@@ -284,6 +291,8 @@ class EditorApp(ctk.CTk):
         self.lives_scroll.pack(fill="both", expand=True)
         self.gin_scroll = ctk.CTkScrollableFrame(self.pages["Ginormosia"], fg_color="transparent")
         self.gin_scroll.pack(fill="both", expand=True)
+        self.records_scroll = ctk.CTkScrollableFrame(self.pages["Records"], fg_color="transparent")
+        self.records_scroll.pack(fill="both", expand=True)
         self.backup_scroll = ctk.CTkScrollableFrame(self.pages["Backups"], fg_color="transparent")
         self.backup_scroll.pack(fill="both", expand=True)
         self.fields = self.player_scroll
@@ -420,6 +429,7 @@ class EditorApp(ctk.CTk):
         self._clear(self.player_scroll)
         self._clear(self.lives_scroll)
         self._clear(self.gin_scroll)
+        self._clear(self.records_scroll)
         self.gold_entry = None
         self.name_entry = None
         self.island_entry = None
@@ -434,13 +444,16 @@ class EditorApp(ctk.CTk):
         self.area_now = {}
         self.area_release = {}
         self.area_points = {}
+        self.record_entries = {}
         if self.save is None:
             self._empty_player()
+            self._fill_records()
             self._fill_backups()
             return
         self._fill_player()
         self._fill_lives()
         self._fill_ginormosia()
+        self._fill_records()
         self._fill_backups()
         self._refresh_dosh()
 
@@ -674,6 +687,36 @@ class EditorApp(ctk.CTk):
                 fill="x", padx=8, pady=8
             )
 
+    def _fill_records(self) -> None:
+        self._clear(self.records_scroll)
+        self.record_entries = {}
+        card = self._card(self.records_scroll)
+        card.pack(fill="x", pady=8, padx=4)
+        self._heading(card, "Play records").pack(anchor="w", padx=14, pady=(12, 4))
+        if self.save is None or self.save.play is None:
+            self._muted(card, "Play data was not parsed.", anchor="w").pack(fill="x", padx=14, pady=12)
+            return
+        times = self.save.play_datetimes()
+        if times:
+            started = times.get("startDateTime", 0)
+            saved = times.get("saveDateTime", 0)
+            self._muted(card, f"startDateTime {started} · saveDateTime {saved}", anchor="w").pack(
+                fill="x", padx=14, pady=(0, 8)
+            )
+        rows = self.save.records()
+        if not rows:
+            self._muted(card, "No playCountData fields on this save.", anchor="w").pack(fill="x", padx=14, pady=12)
+            return
+        for rec in rows:
+            r = ctk.CTkFrame(card, fg_color="transparent")
+            r.pack(fill="x", padx=14, pady=2)
+            self._muted(r, rec["name"], width=220, anchor="w").pack(side="left")
+            e = self._entry(r, width=120)
+            e.insert(0, str(rec["value"]))
+            e.pack(side="left")
+            self.record_entries[rec["id"]] = e
+        self._primary(card, "Apply", self.apply_records, width=100).pack(anchor="e", padx=14, pady=12)
+
     def _fill_backups(self) -> None:
         self._clear(self.backup_scroll)
         body = ctk.CTkFrame(self.backup_scroll, fg_color="transparent")
@@ -757,6 +800,8 @@ class EditorApp(ctk.CTk):
                 int(self.area_release[area_id].get()),
                 int(self.area_points[area_id].get()),
             )
+        for rec_id, entry in self.record_entries.items():
+            self.save.set_record(rec_id, int(entry.get()))
 
     def apply_player(self) -> None:
         if self.save is None:
@@ -812,6 +857,19 @@ class EditorApp(ctk.CTk):
             return
         self._mark_dirty()
         self._set_status("Ginormosia fields kept in memory. Write save to put them on disk.")
+
+    def apply_records(self) -> None:
+        if self.save is None:
+            return
+        try:
+            for rec_id, entry in self.record_entries.items():
+                self.save.set_record(rec_id, int(entry.get()))
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            self._set_status(str(e))
+            return
+        self._mark_dirty()
+        self._set_status("Record fields kept in memory. Write save to put them on disk.")
 
     def write_save(self, *, quiet: bool = False) -> bool:
         if self.save is None:
