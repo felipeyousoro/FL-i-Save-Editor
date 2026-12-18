@@ -68,13 +68,41 @@ def list_backups() -> list[dict]:
         noted = ""
         if sums.exists():
             noted = sums.read_text(encoding="ascii", errors="replace").split()[0].upper()
+        _stamp, sep, rest = d.name.partition("_")
+        reason = rest if sep else d.name
         out.append({
             "path": bins[0],
             "dir": d,
             "name": d.name,
+            "reason": reason,
             "intact": noted == sha256_file(bins[0]) if noted else None,
         })
     return out
+
+def restore(save: Path, backup_file: Path) -> Path:
+    require_game_closed()
+    backup_file = Path(backup_file)
+    save = Path(save)
+    if not backup_file.is_file():
+        raise SafetyError("backup file is missing")
+    sums = backup_file.parent / "SHA256.txt"
+    if sums.exists():
+        noted = sums.read_text(encoding="ascii", errors="replace").split()[0].upper()
+        if noted and noted != sha256_file(backup_file):
+            raise SafetyError("backup does not match its SHA-256 record")
+    dest = backup(save, "before-restore")
+    atomic_write(save, backup_file.read_bytes())
+    return dest
+
+def copy_save(save: Path, dest: Path) -> Path:
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(save, dest)
+    digest = sha256_file(dest)
+    if digest != sha256_file(save):
+        raise SafetyError("copy hash does not match the source")
+    dest.with_name(dest.name + ".SHA256.txt").write_text(f"{digest}  {dest.name}\n", encoding="ascii")
+    return dest
 
 def atomic_write(target: Path, data: bytes) -> None:
     tmp = target.with_name(target.name + ".flieditor.tmp")

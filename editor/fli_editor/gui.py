@@ -676,25 +676,42 @@ class EditorApp(ctk.CTk):
 
     def _fill_backups(self) -> None:
         self._clear(self.backup_scroll)
-        card = self._card(self.backup_scroll)
-        card.pack(fill="x", pady=8, padx=4)
-        self._heading(card, "Backups").pack(anchor="w", padx=14, pady=(12, 4))
-        self._muted(card, str(paths.BACKUP_ROOT), wraplength=720, anchor="w", justify="left").pack(
+        body = ctk.CTkFrame(self.backup_scroll, fg_color="transparent")
+        body.pack(fill="both", expand=True)
+        body.grid_columnconfigure(0, weight=3)
+        body.grid_columnconfigure(1, weight=2)
+        listing = self._card(body)
+        listing.grid(row=0, column=0, sticky="nsew", padx=(0, 8), pady=4)
+        side = self._card(body)
+        side.grid(row=0, column=1, sticky="nsew", pady=4)
+        self._heading(listing, "Automatic backups").pack(anchor="w", padx=14, pady=(12, 4))
+        self._muted(listing, str(paths.BACKUP_ROOT), wraplength=520, anchor="w", justify="left").pack(
             fill="x", padx=14, pady=(0, 8)
         )
-        self._secondary(
-            card, "Open backup folder", self.open_backup_folder, image=self._ctk_icon("backup", 18), width=180
-        ).pack(padx=14, pady=(0, 8), anchor="w")
-        self._secondary(card, "Back up now", self.backup_save, width=140).pack(padx=14, pady=(0, 12), anchor="w")
-        note = self._card(self.backup_scroll)
-        note.pack(fill="x", pady=8, padx=4)
-        self._muted(
-            note,
-            "File writes stay locked while NFL1-Win64-Shipping.exe is running. Close the game before writing the save.",
-            wraplength=720,
-            anchor="w",
-            justify="left",
-        ).pack(fill="x", padx=14, pady=12)
+        rows = safety.list_backups()
+        if not rows:
+            self._muted(listing, "No backups yet.", anchor="w").pack(fill="x", padx=14, pady=8)
+        for item in rows[:40]:
+            row = ctk.CTkFrame(listing, fg_color=theme.INPUT, corner_radius=theme.RADIUS_SM)
+            row.pack(fill="x", padx=12, pady=3)
+            intact = "matches SHA-256" if item["intact"] else ("no SHA-256 record" if item["intact"] is None else "hash mismatch")
+            ctk.CTkLabel(
+                row,
+                text=f"{item['name']}\n{item.get('reason', '')} · {intact}",
+                anchor="w",
+                justify="left",
+                text_color=theme.TEXT,
+            ).pack(side="left", padx=10, pady=8)
+            self._secondary(
+                row, "Restore", lambda p=item["path"]: self.restore_backup(p), width=90
+            ).pack(side="right", padx=8)
+        self._heading(side, "This save").pack(anchor="w", padx=14, pady=(12, 4))
+        self._primary(side, "Back up now", self.backup_save, width=180).pack(padx=14, pady=6, anchor="w")
+        self._secondary(side, "Open folder", self.open_backup_folder, width=180).pack(padx=14, pady=6, anchor="w")
+        self._secondary(side, "Save a copy to…", self.backup_copy_to, width=180).pack(padx=14, pady=6, anchor="w")
+        self._secondary(side, "Restore from file…", self.restore_from_file, width=180).pack(
+            padx=14, pady=(6, 16), anchor="w"
+        )
 
     def _bump_gold(self, amount: int) -> None:
         if self.gold_entry is None:
@@ -824,6 +841,62 @@ class EditorApp(ctk.CTk):
         if not self._confirm_discard():
             return
         self._load(self.save.path)
+
+    def restore_backup(self, backup_path: Path) -> None:
+        if self.save is None:
+            messagebox.showinfo("FL-i Save Editor", "Open a save first.")
+            return
+        if not messagebox.askyesno("FL-i Save Editor", "Replace the current save with this backup?"):
+            return
+        try:
+            safety.restore(self.save.path, backup_path)
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            self._set_status(str(e))
+            return
+        self._load(self.save.path)
+        self._set_status("Backup restored.")
+
+    def backup_copy_to(self) -> None:
+        if self.save is None:
+            messagebox.showinfo("FL-i Save Editor", "Open a save first.")
+            return
+        name = filedialog.asksaveasfilename(
+            title="Save a copy",
+            defaultextension=".bin",
+            initialfile=self.save.path.name,
+            filetypes=[("Fantasy Life i save", "*.bin"), ("All files", "*.*")],
+        )
+        if not name:
+            return
+        try:
+            dest = safety.copy_save(self.save.path, Path(name))
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            self._set_status(str(e))
+            return
+        self._set_status(f"Copy written to {dest}")
+
+    def restore_from_file(self) -> None:
+        if self.save is None:
+            messagebox.showinfo("FL-i Save Editor", "Open a save first.")
+            return
+        name = filedialog.askopenfilename(
+            title="Restore from file",
+            filetypes=[("Fantasy Life i save", "*-gamedata.bin;*gamedata*.bin;*.bin"), ("All files", "*.*")],
+        )
+        if not name:
+            return
+        if not messagebox.askyesno("FL-i Save Editor", "Replace the current save with that file?"):
+            return
+        try:
+            safety.restore(self.save.path, Path(name))
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            self._set_status(str(e))
+            return
+        self._load(self.save.path)
+        self._set_status("File restored.")
 
     def backup_save(self) -> None:
         if self.save is None:
