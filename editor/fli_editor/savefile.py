@@ -616,3 +616,56 @@ class SaveFile:
         if not any(r["id"] == recipe_id for r in rows):
             raise SaveFileError(f"recipe {recipe_id} is not in recipeInfoMap")
         raise SaveFileError("recipeInfoMap has no stored rows to patch on this save")
+
+    def set_equip_craft(
+        self,
+        pocket: str,
+        index: int,
+        *,
+        title: int | None = None,
+        quality: int | None = None,
+        skills: list[str] | None = None,
+        adds: list[dict] | None = None,
+    ) -> None:
+        if self.inventory is None:
+            raise SaveFileError("inventory did not parse")
+        items = self.inventory.pockets.get(pocket)
+        if not items or not 0 <= index < len(items):
+            raise SaveFileError("equip slot missing")
+        it = items[index]
+        if "itemTitle" not in it:
+            raise SaveFileError(f"{pocket} is not equipment")
+        if title is not None:
+            if not 0 <= int(title) <= 255:
+                raise SaveFileError("grade out of range")
+            off = it["title_offset"]
+            self.gvas = self.gvas[:off] + bytes((int(title),)) + self.gvas[off + 1 :]
+            it["itemTitle"] = int(title)
+        if quality is not None:
+            if not 0 <= int(quality) <= 255:
+                raise SaveFileError("quality out of range")
+            off = it["title_offset"] + 1
+            self.gvas = self.gvas[:off] + bytes((int(quality),)) + self.gvas[off + 1 :]
+            it["Quality"] = int(quality)
+        if adds is not None:
+            if len(adds) != len(it["addEquipStatus"]):
+                raise SaveFileError("add-status count must stay the same")
+            off = it["title_offset"] + 2 + 4
+            blob = bytearray()
+            for add in adds:
+                blob += bytes((int(add["Type"]),)) + struct.pack("<i", int(add["Value"]))
+            self.gvas = self.gvas[:off] + bytes(blob) + self.gvas[off + len(blob) :]
+            it["addEquipStatus"] = adds
+        if skills is not None:
+            if len(skills) != len(it["grantSkillId"]):
+                raise SaveFileError("skill count must stay the same")
+            cur = it["skill_offset"]
+            for old, new in zip(it["grantSkillId"], skills):
+                encoded_old = inventory.name_bytes(old)
+                encoded_new = inventory.name_bytes(new)
+                if len(encoded_old) != len(encoded_new):
+                    raise SaveFileError(f"skill {new} must be {len(encoded_old) - 4} bytes")
+                self.gvas = self.gvas[:cur] + encoded_new + self.gvas[cur + len(encoded_old) :]
+                cur += len(encoded_new)
+            it["grantSkillId"] = skills
+        self.dirty = True

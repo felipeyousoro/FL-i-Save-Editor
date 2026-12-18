@@ -74,7 +74,7 @@ Empty slots store ItemId as the 4-character name `None` (9 bytes). Typical item 
 
 `m_RecipeStatus` round-trips and `recipeInfoMap` has 0 entries on this save, so there is no `bitFlag` to set. `GlobalLibraryFlag` is 2048 bytes and is not mapped to encyclopedia or gift rows.
 
-Workshop crafts need a parsed inventory slot plus `InventoryInfoEquip` grade, quality, bonus, and skills. Those sit in `m_InventoryStatus`. The Workshop page is withheld until inventory round-trips.
+Equipment slots in `invWeapon` / `invArmor` / tools / shields / mounts store `itemTitle`, `Quality`, one add-status, and three `grantSkillId` names. Those fields patch in place; skill names keep their stored FString length.
 
 `PLAY_DATA_P.playCountData` (`PLAY_DATA_COUNT`) parses with play data. Integer counters there are editable. `startDateTime` and `saveDateTime` are s64 ticks shown read-only. Maps and the `islandPurchaseNums` array are left alone.
 

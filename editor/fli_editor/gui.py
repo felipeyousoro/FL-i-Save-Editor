@@ -10,11 +10,23 @@ from . import __version__, container, icons, inventory, paths, safety, steam, th
 from .fields import LIFE_GROUPS
 from .savefile import S32_MAX, SaveFile
 
-TAB_NAMES = ("Player", "Lives", "Inventory", "Appearance", "Events", "Collection", "Ginormosia", "Records", "Backups")
+TAB_NAMES = (
+    "Player",
+    "Lives",
+    "Inventory",
+    "Workshop",
+    "Appearance",
+    "Events",
+    "Collection",
+    "Ginormosia",
+    "Records",
+    "Backups",
+)
 TAB_ICONS = {
     "Player": "name",
     "Lives": "life0003",
     "Inventory": "gold",
+    "Workshop": "gear",
     "Appearance": "name",
     "Events": "area",
     "Collection": "rank",
@@ -74,6 +86,10 @@ class EditorApp(ctk.CTk):
         self.inv_qty: ctk.CTkEntry | None = None
         self.inv_add_search: ctk.CTkEntry | None = None
         self.inv_add_qty: ctk.CTkEntry | None = None
+        self.work_title: ctk.CTkEntry | None = None
+        self.work_quality: ctk.CTkEntry | None = None
+        self.work_skills: list[ctk.CTkEntry] = []
+        self._work_selected: tuple[str, int] | None = None
         self.appear_entries: dict[str, ctk.CTkEntry] = {}
         self.weather_entries: dict[int, ctk.CTkEntry] = {}
         self.event_entries: dict[str, ctk.CTkEntry] = {}
@@ -306,6 +322,8 @@ class EditorApp(ctk.CTk):
         self.lives_scroll.pack(fill="both", expand=True)
         self.inv_scroll = ctk.CTkScrollableFrame(self.pages["Inventory"], fg_color="transparent")
         self.inv_scroll.pack(fill="both", expand=True)
+        self.work_scroll = ctk.CTkScrollableFrame(self.pages["Workshop"], fg_color="transparent")
+        self.work_scroll.pack(fill="both", expand=True)
         self.appear_scroll = ctk.CTkScrollableFrame(self.pages["Appearance"], fg_color="transparent")
         self.appear_scroll.pack(fill="both", expand=True)
         self.events_scroll = ctk.CTkScrollableFrame(self.pages["Events"], fg_color="transparent")
@@ -452,6 +470,7 @@ class EditorApp(ctk.CTk):
         self._clear(self.player_scroll)
         self._clear(self.lives_scroll)
         self._clear(self.inv_scroll)
+        self._clear(self.work_scroll)
         self._clear(self.appear_scroll)
         self._clear(self.events_scroll)
         self._clear(self.coll_scroll)
@@ -480,6 +499,7 @@ class EditorApp(ctk.CTk):
         self._fill_player()
         self._fill_lives()
         self._fill_inventory()
+        self._fill_workshop()
         self._fill_appearance()
         self._fill_events()
         self._fill_collection()
@@ -889,6 +909,89 @@ class EditorApp(ctk.CTk):
     def _select_stack(self, pocket: str, index: int) -> None:
         self._inv_selected = (pocket, index)
         self._fill_inventory()
+
+    def _fill_workshop(self) -> None:
+        self.work_title = None
+        self.work_quality = None
+        self.work_skills = []
+        if self.save is None or self.save.inventory is None:
+            self._muted(self.work_scroll, "Inventory must parse before workshop edits.", anchor="w").pack(
+                fill="x", padx=8, pady=8
+            )
+            return
+        gear = [
+            s
+            for s in self.save.stacks()
+            if s["kind"] == "equip" and not s["empty"] and s["pocket"] in ("invWeapon", "invArmor", "invLifeTools", "invShield", "invMount")
+        ]
+        if self._work_selected is None and gear:
+            self._work_selected = (gear[0]["pocket"], gear[0]["index"])
+        listc = self._card(self.work_scroll)
+        listc.pack(fill="x", padx=4, pady=8)
+        self._heading(listc, "Equipment slots").pack(anchor="w", padx=14, pady=(12, 4))
+        for stack in gear[:40]:
+            label = f"{self._item_label(stack['id'])} · {stack['label']} {stack['index']}"
+            btn = ctk.CTkButton(
+                listc,
+                text=label,
+                anchor="w",
+                command=lambda s=stack: self._select_work(s["pocket"], s["index"]),
+                fg_color=theme.INPUT if self._work_selected == (stack["pocket"], stack["index"]) else "transparent",
+                text_color=theme.TEXT,
+                hover_color=theme.BORDER,
+            )
+            btn.pack(fill="x", padx=12, pady=2)
+        chosen = next((s for s in gear if (s["pocket"], s["index"]) == self._work_selected), None)
+        form = self._card(self.work_scroll)
+        form.pack(fill="x", padx=4, pady=8)
+        if chosen is None:
+            self._muted(form, "Select a filled equipment slot.", anchor="w").pack(fill="x", padx=14, pady=12)
+            return
+        self._heading(form, self._item_label(chosen["id"])).pack(anchor="w", padx=14, pady=(12, 4))
+        row = ctk.CTkFrame(form, fg_color="transparent")
+        row.pack(fill="x", padx=14, pady=4)
+        self._muted(row, "Grade", width=70, anchor="w").pack(side="left")
+        self.work_title = self._entry(row, width=80)
+        self.work_title.insert(0, str(chosen.get("title") or 0))
+        self.work_title.pack(side="left")
+        self._muted(row, "Quality", width=70, anchor="w").pack(side="left", padx=(12, 0))
+        self.work_quality = self._entry(row, width=80)
+        self.work_quality.insert(0, str(chosen.get("quality") or 0))
+        self.work_quality.pack(side="left")
+        for skill in chosen.get("skills") or []:
+            srow = ctk.CTkFrame(form, fg_color="transparent")
+            srow.pack(fill="x", padx=14, pady=2)
+            self._muted(srow, "Skill", width=70, anchor="w").pack(side="left")
+            e = self._entry(srow, width=280)
+            e.insert(0, skill or "")
+            e.pack(side="left", fill="x", expand=True)
+            self.work_skills.append(e)
+        self._primary(form, "Apply", self.apply_workshop, width=100).pack(anchor="e", padx=14, pady=12)
+
+    def _select_work(self, pocket: str, index: int) -> None:
+        self._work_selected = (pocket, index)
+        self._clear(self.work_scroll)
+        self._fill_workshop()
+
+    def apply_workshop(self) -> None:
+        if self.save is None or self._work_selected is None:
+            return
+        pocket, index = self._work_selected
+        try:
+            skills = [e.get() or "None" for e in self.work_skills]
+            self.save.set_equip_craft(
+                pocket,
+                index,
+                title=int(self.work_title.get()) if self.work_title else None,
+                quality=int(self.work_quality.get()) if self.work_quality else None,
+                skills=skills or None,
+            )
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            self._set_status(str(e))
+            return
+        self._mark_dirty()
+        self._set_status("Workshop fields kept in memory. Write save to put them on disk.")
 
     def _fill_appearance(self) -> None:
         self.appear_entries = {}
