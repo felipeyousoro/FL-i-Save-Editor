@@ -108,6 +108,26 @@ def weather_offsets(gvas: bytes, weather_start: int) -> list[tuple[int, int]]:
     return out
 
 
+def active_event_offsets(gvas: bytes, schema: pattern.Schema, quest_start: int) -> list[tuple[int, str, int]]:
+    cur = pattern.Cursor(gvas)
+    cur.i = quest_start
+    st = schema.structs["QuestStatusP"]
+    if st.get("super"):
+        pattern.decode_struct(cur, schema, st["super"])
+    for param, ptype in st["parameters"].items():
+        if param == "ActiveEventInfo":
+            n = struct.unpack("<I", cur.take(4))[0]
+            rows = []
+            for _ in range(n):
+                key = pattern.decode_value(cur, schema, "Name")
+                off = cur.i
+                val = struct.unpack("<b", cur.take(1))[0]
+                rows.append((off, key, val))
+            return rows
+        pattern.decode_value(cur, schema, ptype)
+    raise pattern.PatternError("ActiveEventInfo missing")
+
+
 def patch_name(gvas: bytes, start: int, old: str, new: str) -> bytes:
     blob_old = old.encode("utf-8") + b"\0"
     blob_new = new.encode("utf-8") + b"\0"

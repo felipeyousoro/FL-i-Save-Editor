@@ -565,3 +565,38 @@ class SaveFile:
         off, old = found[field]
         self.gvas = rest.patch_name(self.gvas, off, old, value)
         self.dirty = True
+
+    def weather(self) -> list[int]:
+        if self.rest_walk is None or "m_WeatherStatus" not in self.rest_walk.fields:
+            return []
+        return [t for _off, t in rest.weather_offsets(self.gvas, self.rest_walk.fields["m_WeatherStatus"].start)]
+
+    def set_weather(self, index: int, weather_type: int) -> None:
+        if self.rest_walk is None or "m_WeatherStatus" not in self.rest_walk.fields:
+            raise SaveFileError("weather did not parse")
+        rows = rest.weather_offsets(self.gvas, self.rest_walk.fields["m_WeatherStatus"].start)
+        if not 0 <= index < len(rows):
+            raise SaveFileError("weather index out of range")
+        weather_type = int(weather_type)
+        if not 0 <= weather_type <= 255:
+            raise SaveFileError("weather type must be 0..255")
+        off, _ = rows[index]
+        self.gvas = self.gvas[:off] + bytes((weather_type,)) + self.gvas[off + 1 :]
+        self.dirty = True
+
+    def map_events(self) -> list[dict]:
+        if self.rest_walk is None or "m_QuestStatus" not in self.rest_walk.fields or self.schema is None:
+            return []
+        rows = rest.active_event_offsets(self.gvas, self.schema, self.rest_walk.fields["m_QuestStatus"].start)
+        return [{"id": key, "offset": off, "count": val} for off, key, val in rows]
+
+    def set_map_event(self, event_id: str, count: int) -> None:
+        rows = {row["id"]: row for row in self.map_events()}
+        if event_id not in rows:
+            raise SaveFileError(f"unknown event {event_id}")
+        count = int(count)
+        if not -128 <= count <= 127:
+            raise SaveFileError("event count out of s8 range")
+        off = rows[event_id]["offset"]
+        self.gvas = self.gvas[:off] + struct.pack("<b", count) + self.gvas[off + 1 :]
+        self.dirty = True

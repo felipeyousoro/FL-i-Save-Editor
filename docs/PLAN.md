@@ -31,6 +31,7 @@ Each phase ends with one Conventional Commit.
 | 31 | Add item into an empty same-size slot | `feat: add an item into a pocket` |
 | 32 | Skill panel bits | `feat: edit skill boards` |
 | 33 | Appearance BodyParam names | `feat: edit appearance` |
+| 34 | Weather and ActiveEventInfo | `feat: edit map events` |
 | 22 | Add item (blocked on inventory parse) | `feat: add an item into a pocket` |
 | 23 | Skill boards (bit map unconfirmed) | `feat: edit skill boards` |
 | 24 | Appearance (blocked past inventory) | `feat: edit appearance` |

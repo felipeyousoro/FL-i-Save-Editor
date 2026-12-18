@@ -70,7 +70,7 @@ Empty slots store ItemId as the 4-character name `None` (9 bytes). Typical item 
 
 `m_AvatarStatus` round-trips after inventory (offset 7007691, 442 bytes). BodyParam name ids on `playerP[0]` are edited in place at the stored FString length.
 
-`HugeMapStatusP` and `WeatherStatusP` sit after inventory. Area ranks are already patched by scanning `map200000_area001`–`015`. Active map events and weather are not located that way. The Events page is withheld.
+`m_WeatherStatus` round-trips (three `weatherType` u8 values). `QuestStatusP.ActiveEventInfo` has 25 named events; `timePeriodChangeCount` is patched in place. Ginormosia area ranks stay on their own page.
 
 `RecipeStatusP.recipeInfoMap` sits after inventory. `FlagStatus_P` already has `GlobalLibraryFlag` / `GlobalLibraryNewFlag`, but those bits are not mapped to recipes, encyclopedia rows, or gifts. The Collection page is withheld.
 
