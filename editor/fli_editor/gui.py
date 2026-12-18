@@ -10,11 +10,12 @@ from . import __version__, container, icons, inventory, paths, safety, steam, th
 from .fields import LIFE_GROUPS
 from .savefile import S32_MAX, SaveFile
 
-TAB_NAMES = ("Player", "Lives", "Inventory", "Ginormosia", "Records", "Backups")
+TAB_NAMES = ("Player", "Lives", "Inventory", "Appearance", "Ginormosia", "Records", "Backups")
 TAB_ICONS = {
     "Player": "name",
     "Lives": "life0003",
     "Inventory": "gold",
+    "Appearance": "name",
     "Ginormosia": "island",
     "Records": "exp",
     "Backups": "backup",
@@ -71,6 +72,7 @@ class EditorApp(ctk.CTk):
         self.inv_qty: ctk.CTkEntry | None = None
         self.inv_add_search: ctk.CTkEntry | None = None
         self.inv_add_qty: ctk.CTkEntry | None = None
+        self.appear_entries: dict[str, ctk.CTkEntry] = {}
         self._nav: dict[str, ctk.CTkButton] = {}
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._build()
@@ -300,6 +302,8 @@ class EditorApp(ctk.CTk):
         self.lives_scroll.pack(fill="both", expand=True)
         self.inv_scroll = ctk.CTkScrollableFrame(self.pages["Inventory"], fg_color="transparent")
         self.inv_scroll.pack(fill="both", expand=True)
+        self.appear_scroll = ctk.CTkScrollableFrame(self.pages["Appearance"], fg_color="transparent")
+        self.appear_scroll.pack(fill="both", expand=True)
         self.gin_scroll = ctk.CTkScrollableFrame(self.pages["Ginormosia"], fg_color="transparent")
         self.gin_scroll.pack(fill="both", expand=True)
         self.records_scroll = ctk.CTkScrollableFrame(self.pages["Records"], fg_color="transparent")
@@ -440,6 +444,7 @@ class EditorApp(ctk.CTk):
         self._clear(self.player_scroll)
         self._clear(self.lives_scroll)
         self._clear(self.inv_scroll)
+        self._clear(self.appear_scroll)
         self._clear(self.gin_scroll)
         self._clear(self.records_scroll)
         self.gold_entry = None
@@ -465,6 +470,7 @@ class EditorApp(ctk.CTk):
         self._fill_player()
         self._fill_lives()
         self._fill_inventory()
+        self._fill_appearance()
         self._fill_ginormosia()
         self._fill_records()
         self._fill_backups()
@@ -872,6 +878,51 @@ class EditorApp(ctk.CTk):
         self._inv_selected = (pocket, index)
         self._fill_inventory()
 
+    def _fill_appearance(self) -> None:
+        self.appear_entries = {}
+        if self.save is None:
+            self._muted(self.appear_scroll, "Open a save first.", anchor="w").pack(fill="x", padx=8, pady=8)
+            return
+        looks = self.save.appearance()
+        if not looks:
+            self._muted(self.appear_scroll, "Appearance did not round-trip on this save.", anchor="w").pack(
+                fill="x", padx=8, pady=8
+            )
+            return
+        body = ctk.CTkFrame(self.appear_scroll, fg_color="transparent")
+        body.pack(fill="both", expand=True)
+        body.grid_columnconfigure(1, weight=1)
+        preview = self._card(body)
+        preview.grid(row=0, column=0, sticky="n", padx=(0, 8), pady=4)
+        form = self._card(body)
+        form.grid(row=0, column=1, sticky="nsew", pady=4)
+        top = self._top_life()
+        icon = top["id"] if top else "name"
+        ctk.CTkLabel(preview, text="", image=self._ctk_icon(icon, 96)).pack(padx=24, pady=24)
+        self._heading(form, "Appearance").pack(anchor="w", padx=16, pady=(14, 8))
+        for key, value in looks.items():
+            row = ctk.CTkFrame(form, fg_color="transparent")
+            row.pack(fill="x", padx=16, pady=3)
+            self._muted(row, key, width=160, anchor="w").pack(side="left")
+            e = self._entry(row, width=220)
+            e.insert(0, value)
+            e.pack(side="left", fill="x", expand=True)
+            self.appear_entries[key] = e
+        self._primary(form, "Apply", self.apply_appearance, width=100).pack(anchor="e", padx=16, pady=12)
+
+    def apply_appearance(self) -> None:
+        if self.save is None:
+            return
+        try:
+            for key, entry in self.appear_entries.items():
+                self.save.set_appearance(key, entry.get())
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            self._set_status(str(e))
+            return
+        self._mark_dirty()
+        self._set_status("Appearance kept in memory. Write save to put it on disk.")
+
     def _fill_ginormosia(self) -> None:
         ahead = ctk.CTkFrame(self.gin_scroll, fg_color="transparent")
         ahead.pack(fill="x", pady=(12, 8), padx=4)
@@ -1025,6 +1076,8 @@ class EditorApp(ctk.CTk):
         if self.inv_qty is not None and self._inv_selected is not None:
             pocket, index = self._inv_selected
             self.save.set_stock(pocket, index, int(self.inv_qty.get()))
+        for key, entry in self.appear_entries.items():
+            self.save.set_appearance(key, entry.get())
 
     def apply_player(self) -> None:
         if self.save is None:

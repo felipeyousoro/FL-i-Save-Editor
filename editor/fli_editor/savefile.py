@@ -4,7 +4,7 @@ import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import container, flags, inventory, pattern, safety
+from . import container, flags, inventory, pattern, rest, safety
 from .fields import (
     AREA_NAMES,
     LIFE_NAMES,
@@ -76,6 +76,7 @@ class SaveFile:
     inventory: inventory.Inventory | None = None
     flag_arrays: flags.FlagArrays | None = None
     _skill_orig: bytes = b""
+    rest_walk: rest.RestWalk | None = None
     _life_lv: dict[str, tuple[int, int]] = field(default_factory=dict)
     _life_exp: dict[str, tuple[int, int]] = field(default_factory=dict)
     _life_rank: dict[str, tuple[int, int]] = field(default_factory=dict)
@@ -151,8 +152,30 @@ class SaveFile:
         except (pattern.PatternError, KeyError, struct.error):
             flag_arr = None
             skill_orig = b""
+        rest_walk = None
+        if inv is not None:
+            try:
+                rest_walk = rest.walk_rest(gvas, schema, inv.end)
+            except pattern.PatternError:
+                rest_walk = None
         return cls(
-            path, raw, key, gvas, header, play, schema, full, False, inv, flag_arr, skill_orig, lv, exp, rank, areas
+            path,
+            raw,
+            key,
+            gvas,
+            header,
+            play,
+            schema,
+            full,
+            False,
+            inv,
+            flag_arr,
+            skill_orig,
+            rest_walk,
+            lv,
+            exp,
+            rank,
+            areas,
         )
 
     @property
@@ -523,4 +546,22 @@ class SaveFile:
             raise SaveFileError("skill panel size changed")
         self.gvas = self.gvas[: off + 4] + self._skill_orig + self.gvas[off + 4 + n :]
         self.flag_arrays.values[flags.SKILL_LEARN] = list(self._skill_orig)
+        self.dirty = True
+
+    def appearance(self) -> dict[str, str]:
+        if self.rest_walk is None or "m_AvatarStatus" not in self.rest_walk.fields or self.schema is None:
+            return {}
+        start = self.rest_walk.fields["m_AvatarStatus"].start
+        found = rest.appearance_offsets(self.gvas, self.schema, start)
+        return {k: v for k, (_off, v) in found.items()}
+
+    def set_appearance(self, field: str, value: str) -> None:
+        if self.rest_walk is None or "m_AvatarStatus" not in self.rest_walk.fields or self.schema is None:
+            raise SaveFileError("appearance did not parse")
+        start = self.rest_walk.fields["m_AvatarStatus"].start
+        found = rest.appearance_offsets(self.gvas, self.schema, start)
+        if field not in found:
+            raise SaveFileError(f"unknown appearance field {field}")
+        off, old = found[field]
+        self.gvas = rest.patch_name(self.gvas, off, old, value)
         self.dirty = True
