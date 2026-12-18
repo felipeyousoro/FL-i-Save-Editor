@@ -26,5 +26,6 @@ Each phase ends with one Conventional Commit.
 | 18 | Player page with hours and minutes | `feat: group player fields on one page` |
 | 19 | Lives as grouped cards | `feat: show lives as cards` |
 | 20 | Restore backups from the editor | `feat: restore backups from the editor` |
+| 21 | Inventory stacks (parse gate) | `feat: edit inventory stacks` |
 
 Later UI work is one phase per Conventional Commit (sidebar shell, then player, lives, backups, inventory, and later screens). Live editing is not a phase.
