@@ -70,6 +70,8 @@ Checked again 2026-12-18: the workspace copy of the save is not present, so the 
 
 `AvatarStatusBodyParam` in the 2.2.0 pattern names hair, face, voice, and color ids. That struct lives on `m_AvatarStatus` after inventory, so it is not walked on this file. The Appearance page is withheld until those names are scanned in the GVAS or the tree parses past inventory.
 
+`HugeMapStatusP` and `WeatherStatusP` sit after inventory. Area ranks are already patched by scanning `map200000_area001`–`015`. Active map events and weather are not located that way. The Events page is withheld.
+
 ## Known field paths
 
 | What | Path |
