@@ -1,0 +1,2 @@
+HUD icons are from https://fantasylife.wiki.gg/ (CC BY-SA).
+Re-fetch with: python editor/scripts/fetch_wiki_icons.py

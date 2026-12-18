@@ -520,16 +520,25 @@ class EditorApp(ctk.CTk):
         head.pack(fill="x", pady=(4, 8), padx=4)
         self._muted(head, "", width=36).pack(side="left")
         self._muted(head, "Life", width=160, anchor="w").pack(side="left", padx=8)
-        self._muted(head, "Level", width=80, anchor="w").pack(side="left")
-        self._muted(head, "EXP", width=100, anchor="w").pack(side="left", padx=4)
-        self._muted(head, "Rank", width=60, anchor="w").pack(side="left", padx=4)
+        lvl = ctk.CTkFrame(head, fg_color="transparent")
+        lvl.pack(side="left")
+        ctk.CTkLabel(lvl, text="", image=self._ctk_icon("level", 16), width=18).pack(side="left")
+        self._muted(lvl, "Level", width=62, anchor="w").pack(side="left")
+        exp = ctk.CTkFrame(head, fg_color="transparent")
+        exp.pack(side="left", padx=4)
+        ctk.CTkLabel(exp, text="", image=self._ctk_icon("exp", 16), width=18).pack(side="left")
+        self._muted(exp, "EXP", width=82, anchor="w").pack(side="left")
+        rk = ctk.CTkFrame(head, fg_color="transparent")
+        rk.pack(side="left", padx=4)
+        ctk.CTkLabel(rk, text="", image=self._ctk_icon("rank", 16), width=18).pack(side="left")
+        self._muted(rk, "Rank", width=42, anchor="w").pack(side="left")
         if self.save is None:
             return
         for i, life in enumerate(self.save.lives()):
             shade = theme.CARD if i % 2 == 0 else theme.ROW_ALT
             r = ctk.CTkFrame(self.lives_scroll, fg_color=shade, corner_radius=theme.RADIUS_SM)
             r.pack(fill="x", pady=2, padx=4)
-            ctk.CTkLabel(r, text="", image=self._ctk_icon(life["id"]), width=36).pack(side="left", padx=(6, 0), pady=6)
+            ctk.CTkLabel(r, text="", image=self._ctk_icon(life["id"], 32), width=36).pack(side="left", padx=(6, 0), pady=6)
             ctk.CTkLabel(r, text=life["name"], width=160, anchor="w", text_color=theme.TEXT).pack(side="left", padx=8)
             e = self._entry(r, width=80)
             e.insert(0, str(life["level"]))
@@ -585,7 +594,7 @@ class EditorApp(ctk.CTk):
             shade = theme.CARD if i % 2 == 0 else theme.ROW_ALT
             r = ctk.CTkFrame(self.gin_scroll, fg_color=shade, corner_radius=theme.RADIUS_SM)
             r.pack(fill="x", pady=2, padx=4)
-            ctk.CTkLabel(r, text="", image=self._ctk_icon("area"), width=36).pack(side="left", padx=(6, 0), pady=6)
+            ctk.CTkLabel(r, text="", image=self._ctk_icon(area["id"]), width=36).pack(side="left", padx=(6, 0), pady=6)
             ctk.CTkLabel(r, text=area["name"], width=220, anchor="w", text_color=theme.TEXT).pack(side="left", padx=8)
             now = self._entry(r, width=90)
             now.insert(0, str(area["now"]))
