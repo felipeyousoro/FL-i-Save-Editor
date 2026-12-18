@@ -663,7 +663,78 @@ class EditorApp(ctk.CTk):
             e.insert(0, str(value))
             e.pack(side="left")
             store[sel["id"]] = e
-        self._primary(side, "Apply", self.apply_lives, width=100).pack(pady=(4, 16))
+        self._primary(side, "Apply", self.apply_lives, width=100).pack(pady=(4, 8))
+        if self.save.flag_arrays is not None:
+            self._secondary(side, "Skills", self._fill_skills, width=100).pack(pady=(0, 16))
+
+    def _fill_skills(self) -> None:
+        from . import flags as flagmod
+
+        if self.save is None or self.save.flag_arrays is None:
+            return
+        self._clear(self.lives_scroll)
+        bits = self.save.skill_bits()
+        labels = flagmod.skill_labels(len(bits))
+        learned = sum(1 for b in bits if b)
+        card = self._card(self.lives_scroll)
+        card.pack(fill="both", expand=True, padx=4, pady=8)
+        self._heading(card, "Skill boards").pack(anchor="w", padx=14, pady=(12, 4))
+        self._muted(card, f"{learned} / {len(bits)} learned. Names are numbered; the skill list length is {len(flagmod.load_skill_names())}.", anchor="w").pack(
+            fill="x", padx=14
+        )
+        row = ctk.CTkFrame(card, fg_color="transparent")
+        row.pack(fill="x", padx=14, pady=8)
+        self._secondary(row, "Learn all", lambda: self._skills_all(True), width=100).pack(side="left", padx=2)
+        self._secondary(row, "Clear", lambda: self._skills_all(False), width=80).pack(side="left", padx=2)
+        self._secondary(row, "Reset", self._skills_reset, width=80).pack(side="left", padx=2)
+        self._secondary(row, "Back to lives", self._fill_lives, width=120).pack(side="left", padx=8)
+        idx_row = ctk.CTkFrame(card, fg_color="transparent")
+        idx_row.pack(fill="x", padx=14, pady=4)
+        self._muted(idx_row, "Bit", width=40, anchor="w").pack(side="left")
+        self._skill_index = self._entry(idx_row, width=80)
+        self._skill_index.pack(side="left")
+        self._primary(idx_row, "Learn", lambda: self._skill_set(True), width=80).pack(side="left", padx=4)
+        self._secondary(idx_row, "Clear bit", lambda: self._skill_set(False), width=90).pack(side="left")
+        shown = 0
+        for i, bit in enumerate(bits):
+            if not bit:
+                continue
+            self._muted(card, f"{i}: {labels[i] if i < len(labels) else i}", anchor="w").pack(fill="x", padx=14)
+            shown += 1
+            if shown >= 80:
+                self._muted(card, "…", anchor="w").pack(fill="x", padx=14, pady=(0, 8))
+                break
+        if shown == 0:
+            self._muted(card, "No learned panel bits.", anchor="w").pack(fill="x", padx=14, pady=8)
+
+    def _skills_all(self, learned: bool) -> None:
+        if self.save is None:
+            return
+        self.save.set_all_skill_bits(learned)
+        self._mark_dirty()
+        self._fill_skills()
+
+    def _skills_reset(self) -> None:
+        if self.save is None:
+            return
+        try:
+            self.save.reset_skill_bits()
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            return
+        self._mark_dirty()
+        self._fill_skills()
+
+    def _skill_set(self, learned: bool) -> None:
+        if self.save is None or not getattr(self, "_skill_index", None):
+            return
+        try:
+            self.save.set_skill_bit(int(self._skill_index.get()), learned)
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            return
+        self._mark_dirty()
+        self._fill_skills()
 
     def _item_label(self, item_id: str) -> str:
         return self._item_names.get(item_id, item_id)

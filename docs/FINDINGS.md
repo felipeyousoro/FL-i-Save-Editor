@@ -66,7 +66,7 @@ Edits on this file patch scalars in the unpacked GVAS, then recompress. Inventor
 
 Empty slots store ItemId as the 4-character name `None` (9 bytes). Typical item ids are longer, so filling an empty slot without inserting bytes only works when the new id encodes to the same size. `add_item` refuses when no empty slot has that stored length.
 
-`FlagStatus_P` already walks on this layout (ends at GVAS offset 166510). It contains `skillPanelBitFlag` and `skillPanelUnlockBitFlag` as `Array<u8>`. The mapping from those bits to a Life's board nodes is not confirmed, so the Skills page is withheld.
+`FlagStatus_P` walks on this layout (ends at GVAS offset 166510). `skillPanelBitFlag` and `skillPanelUnlockBitFlag` are 2048 u8 values each. `skilllist.txt` has 1112 names, which is not that length and 2048 is not an even split across 14 lives, so panel bits stay numbered.
 
 `AvatarStatusBodyParam` in the 2.2.0 pattern names hair, face, voice, and color ids. That struct lives on `m_AvatarStatus` after inventory, so it is not walked on this file. The Appearance page is withheld until those names are scanned in the GVAS or the tree parses past inventory.
 

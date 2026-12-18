@@ -4,7 +4,7 @@ import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import container, inventory, pattern, safety
+from . import container, flags, inventory, pattern, safety
 from .fields import (
     AREA_NAMES,
     LIFE_NAMES,
@@ -74,6 +74,8 @@ class SaveFile:
     full_data: dict | None = None
     dirty: bool = False
     inventory: inventory.Inventory | None = None
+    flag_arrays: flags.FlagArrays | None = None
+    _skill_orig: bytes = b""
     _life_lv: dict[str, tuple[int, int]] = field(default_factory=dict)
     _life_exp: dict[str, tuple[int, int]] = field(default_factory=dict)
     _life_rank: dict[str, tuple[int, int]] = field(default_factory=dict)
@@ -137,7 +139,21 @@ class SaveFile:
             inv = inventory.parse_inventory(gvas, inv_start)
         except (pattern.PatternError, SaveFileError, KeyError, struct.error):
             inv = None
-        return cls(path, raw, key, gvas, header, play, schema, full, False, inv, lv, exp, rank, areas)
+        flag_arr = None
+        skill_orig = b""
+        try:
+            flag_arr = flags.parse_flag_arrays(gvas, schema)
+            off = flag_arr.offsets[flags.SKILL_LEARN]
+            n = struct.unpack_from("<I", gvas, off)[0]
+            skill_orig = bytes(flag_arr.values[flags.SKILL_LEARN])
+            if len(skill_orig) != n:
+                skill_orig = gvas[off + 4 : off + 4 + n]
+        except (pattern.PatternError, KeyError, struct.error):
+            flag_arr = None
+            skill_orig = b""
+        return cls(
+            path, raw, key, gvas, header, play, schema, full, False, inv, flag_arr, skill_orig, lv, exp, rank, areas
+        )
 
     @property
     def save_game_version(self) -> int:
@@ -473,3 +489,38 @@ class SaveFile:
         raise SaveFileError(
             f"{category} has no empty slot whose ItemId field is the same size as {item_id}"
         )
+
+    def skill_bits(self) -> list[int]:
+        if self.flag_arrays is None:
+            return []
+        return [int(v) for v in self.flag_arrays.values.get(flags.SKILL_LEARN, [])]
+
+    def set_skill_bit(self, index: int, learned: bool) -> None:
+        if self.flag_arrays is None:
+            raise SaveFileError("FlagStatus did not parse")
+        off = self.flag_arrays.offsets[flags.SKILL_LEARN]
+        self.gvas = flags.set_flag_byte(self.gvas, off, index, 1 if learned else 0)
+        bits = self.flag_arrays.values[flags.SKILL_LEARN]
+        bits[index] = 1 if learned else 0
+        self.dirty = True
+
+    def set_all_skill_bits(self, learned: bool) -> None:
+        if self.flag_arrays is None:
+            raise SaveFileError("FlagStatus did not parse")
+        off = self.flag_arrays.offsets[flags.SKILL_LEARN]
+        n = struct.unpack_from("<I", self.gvas, off)[0]
+        payload = bytes((1 if learned else 0,) * n)
+        self.gvas = self.gvas[: off + 4] + payload + self.gvas[off + 4 + n :]
+        self.flag_arrays.values[flags.SKILL_LEARN] = [1 if learned else 0] * n
+        self.dirty = True
+
+    def reset_skill_bits(self) -> None:
+        if self.flag_arrays is None or not self._skill_orig:
+            raise SaveFileError("no skill panel snapshot")
+        off = self.flag_arrays.offsets[flags.SKILL_LEARN]
+        n = struct.unpack_from("<I", self.gvas, off)[0]
+        if len(self._skill_orig) != n:
+            raise SaveFileError("skill panel size changed")
+        self.gvas = self.gvas[: off + 4] + self._skill_orig + self.gvas[off + 4 + n :]
+        self.flag_arrays.values[flags.SKILL_LEARN] = list(self._skill_orig)
+        self.dirty = True
