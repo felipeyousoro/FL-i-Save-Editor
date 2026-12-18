@@ -54,6 +54,16 @@ class EditorApp(ctk.CTk):
         self.rank_entries: dict[str, ctk.CTkEntry] = {}
         if self.save is None:
             return
+        try:
+            row_n = ctk.CTkFrame(self.fields)
+            row_n.pack(fill="x", pady=4)
+            ctk.CTkLabel(row_n, text="Name").pack(side="left", padx=8)
+            self.name_entry = ctk.CTkEntry(row_n, width=160)
+            self.name_entry.insert(0, self.save.character_name)
+            self.name_entry.pack(side="left")
+            ctk.CTkButton(row_n, text="Save name", command=self.save_name).pack(side="left", padx=8)
+        except Exception:
+            self.name_entry = None
         if self.save.play is not None:
             row = ctk.CTkFrame(self.fields)
             row.pack(fill="x", pady=8)
@@ -82,6 +92,17 @@ class EditorApp(ctk.CTk):
             self.rank_entries[life["id"]] = rr
         if self.level_entries:
             ctk.CTkButton(self.fields, text="Save levels", command=self.save_levels).pack(pady=8)
+
+    def save_name(self) -> None:
+        if self.save is None or not getattr(self, "name_entry", None):
+            return
+        try:
+            self.save.character_name = self.name_entry.get()
+            self.save.save(reason="name")
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            return
+        messagebox.showinfo("FL-i Save Editor", "Name written.")
 
     def save_gold(self) -> None:
         if self.save is None or self.gold_entry is None:

@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import container, pattern, safety
-from .fields import LIFE_NAMES, find_life_rank_map, find_life_u16_map, find_life_u32_map
+from .fields import LIFE_NAMES, find_character_name, find_life_rank_map, find_life_u16_map, find_life_u32_map
 
 U16_MAX = 0xFFFF
 
@@ -199,3 +199,19 @@ class SaveFile:
         self.gvas = self.gvas[:off] + bytes([rank]) + self.gvas[off + 1 :]
         self._life_rank[life_id] = (off, rank)
         self.dirty = True
+
+    def _patch_ascii_string(self, payload_off: int, stored_len: int, text: str) -> None:
+        encoded = text.encode("ascii") + b"\0"
+        if len(encoded) != stored_len:
+            raise SaveFileError(f"name must be {stored_len - 1} ASCII characters to keep this save's layout")
+        self.gvas = self.gvas[:payload_off] + encoded + self.gvas[payload_off + stored_len :]
+        self.dirty = True
+
+    @property
+    def character_name(self) -> str:
+        return find_character_name(self.gvas)[2]
+
+    @character_name.setter
+    def character_name(self, name: str) -> None:
+        off, stored_len, _ = find_character_name(self.gvas)
+        self._patch_ascii_string(off, stored_len, name)

@@ -31,6 +31,15 @@ def cmd_info(args) -> int:
     print(f"class\t{sf.save_class}")
     return 0
 
+def cmd_set_name(args) -> int:
+    sf = SaveFile.load(_save_path(args))
+    print(f"name_before\t{sf.character_name}")
+    sf.character_name = args.name
+    if not args.dry_run:
+        sf.save(out=Path(args.out) if args.out else None, reason="name")
+    print(f"name_after\t{sf.character_name}")
+    return 0
+
 def cmd_set_rank(args) -> int:
     sf = SaveFile.load(_save_path(args))
     sf.set_life_rank(args.life, args.rank)
@@ -114,6 +123,10 @@ def main(argv: list[str] | None = None) -> int:
     p_rank.add_argument("rank", type=int)
     p_rank.add_argument("--dry-run", action="store_true")
     p_rank.add_argument("--out")
+    p_name = sub.add_parser("set-name", help="set character name (same length)")
+    p_name.add_argument("name")
+    p_name.add_argument("--dry-run", action="store_true")
+    p_name.add_argument("--out")
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
     if args.cmd == "info":
         return cmd_info(args)
@@ -127,4 +140,6 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_set_exp(args)
     if args.cmd == "set-rank":
         return cmd_set_rank(args)
+    if args.cmd == "set-name":
+        return cmd_set_name(args)
     return cmd_gui(args)
