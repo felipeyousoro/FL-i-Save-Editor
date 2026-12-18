@@ -22,17 +22,19 @@ def test_wrong_key():
     with pytest.raises(ContainerError):
         unpack(raw, b"ffffffffffffffffffffffffffffffff")
 
-def test_local_save_roundtrip():
+def test_local_save_roundtrip(aes_key):
     save = Path(__file__).resolve().parents[2] / "002DAE74-00-gamedata - Copy.bin"
     if not save.is_file():
         pytest.skip("example save not on disk")
     from fli_editor import container
 
     raw = save.read_bytes()
-    try:
-        key = container.resolve_key(raw)
-    except container.ContainerError:
-        pytest.skip("no game install and no FLI_AES_KEY / local key file")
+    key = aes_key
+    if key is None:
+        try:
+            key = container.resolve_key(raw)
+        except container.ContainerError:
+            pytest.skip("no game install and no FLI_AES_KEY / local key file")
     gvas = unpack(raw, key).gvas
     assert gvas[:4] == b"GVAS"
     packed = pack(gvas, key)

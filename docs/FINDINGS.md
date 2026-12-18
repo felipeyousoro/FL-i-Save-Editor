@@ -49,6 +49,21 @@ zlib: level 6, memLevel 8, wbits 15
 - Steam save: `userdata\<account>\2993780\remote\*gamedata.bin`
 - Direct-launch save: `%LOCALAPPDATA%\Game\Saved\SaveGames` (if the exe is started by hand)
 
+## This save vs the 2.2.0 pattern (2026-12-18)
+
+Checked with our parser and `fli_sav_pattern.txt` on the 204,928-byte file.
+
+| Region | Result |
+|---|---|
+| `Header` | Parses. SaveGameVersion **3**, engine **5.4.4**, class `/Script/DP1Project.SaveData`, **119** custom versions (another sample had 120). Header ends at GVAS offset 2454. |
+| `m_HeaderData` | Parses (49 bytes). |
+| `m_PlayData` | Parses. `Money` is s32 **205173**. `playTime` u32 present. |
+| `m_FlagStatus` | Parses (ends at offset 166510). |
+| `m_InventoryStatus` | **Fails.** Pattern expects `Array<InventoryInfoConsume>` first; this file has other bytes (`00 00 4e 6f 6e 65 00…`). Full parse→reserialize is **not** possible with the 2.2.0 layout. |
+| Life levels | `Map<Name,u16>` of `life0000`–`life0014` is still present later in the body (Brand New level 3). Located by scanning, not by walking inventory. |
+
+Edits on this file patch scalars in the unpacked GVAS, then recompress. Do not rewrite the whole SaveData tree until inventory layout is updated.
+
 ## Known field paths
 
 | What | Path |
