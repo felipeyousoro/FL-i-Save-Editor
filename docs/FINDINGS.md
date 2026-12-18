@@ -78,6 +78,8 @@ Workshop crafts need a parsed inventory slot plus `InventoryInfoEquip` grade, qu
 
 `PLAY_DATA_P.playCountData` (`PLAY_DATA_COUNT`) parses with play data. Integer counters there are editable. `startDateTime` and `saveDateTime` are s64 ticks shown read-only. Maps and the `islandPurchaseNums` array are left alone.
 
+Island name stays on the Player page. Placed buildings, houses, terrain, and buddies live in `CraftAreaStatusP` / `GDDNpcStatusP` after inventory. The Island layout page is withheld. Ginormosia area ranks stay on their own page.
+
 ## Known field paths
 
 | What | Path |

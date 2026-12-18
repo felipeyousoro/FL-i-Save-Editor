@@ -34,5 +34,6 @@ Each phase ends with one Conventional Commit.
 | 26 | Collection (recipe map unconfirmed) | `feat: edit the collection` |
 | 27 | Workshop (blocked on inventory) | `feat: craft an item into the inventory` |
 | 28 | Play records from playCountData | `feat: edit play records` |
+| 29 | Island layout (blocked past inventory) | `feat: edit the island layout` |
 
-Later UI work is one phase per Conventional Commit (sidebar shell, then player, lives, backups, inventory, and later screens). Live editing is not a phase.
+Later UI work is one phase per Conventional Commit. Live editing is not a phase.
