@@ -669,3 +669,65 @@ class SaveFile:
                 cur += len(encoded_new)
             it["grantSkillId"] = skills
         self.dirty = True
+
+    def island_areas(self) -> list[dict]:
+        if self.rest_walk is None or "m_CraftAreaStatus" not in self.rest_walk.fields:
+            return []
+        craft = self.rest_walk.fields["m_CraftAreaStatus"].value
+        out = []
+        for list_name, items in craft.items():
+            if not isinstance(items, list):
+                continue
+            for i, area in enumerate(items):
+                map_id = area.get("mapId")
+                area_id = area.get("AreaID")
+                if inventory.is_empty_id(map_id) and inventory.is_empty_id(area_id):
+                    continue
+                out.append(
+                    {
+                        "list": list_name,
+                        "index": i,
+                        "mapId": map_id,
+                        "AreaID": area_id,
+                        "objects": len(area.get("craftObjStHdlArray") or []),
+                    }
+                )
+        return out
+
+    def island_buddies(self) -> list[dict]:
+        if self.rest_walk is None or "m_NpcStatus" not in self.rest_walk.fields:
+            return []
+        npc = self.rest_walk.fields["m_NpcStatus"].value
+        out = []
+        for i, friend in enumerate(npc.get("CraftAreaFriendNpcInfo") or []):
+            out.append({"index": i, "mapId": friend.get("mapId"), "CommandID": friend.get("CommandID")})
+        for i, inhab in enumerate(npc.get("CraftAreaInhabitantInfo") or []):
+            quest = inhab.get("questInfo") or {}
+            out.append({"index": i, "questId": quest.get("questId"), "kind": "house"})
+        return out
+
+    def set_island_area_name(self, list_name: str, index: int, field: str, value: str) -> None:
+        if self.rest_walk is None or "m_CraftAreaStatus" not in self.rest_walk.fields:
+            raise SaveFileError("island areas did not parse")
+        items = self.rest_walk.fields["m_CraftAreaStatus"].value.get(list_name)
+        if not items or not 0 <= index < len(items):
+            raise SaveFileError("area missing")
+        old = items[index].get(field)
+        if old is None:
+            raise SaveFileError(f"{field} missing")
+        start = self.rest_walk.fields["m_CraftAreaStatus"].start
+        self.gvas = rest.patch_name(self.gvas, start, str(old), value)
+        items[index][field] = value
+        self.dirty = True
+
+    def set_buddy_command(self, index: int, command_id: str) -> None:
+        if self.rest_walk is None or "m_NpcStatus" not in self.rest_walk.fields:
+            raise SaveFileError("npc status did not parse")
+        friends = self.rest_walk.fields["m_NpcStatus"].value.get("CraftAreaFriendNpcInfo") or []
+        if not 0 <= index < len(friends):
+            raise SaveFileError("buddy missing")
+        old = friends[index].get("CommandID")
+        start = self.rest_walk.fields["m_NpcStatus"].start
+        self.gvas = rest.patch_name(self.gvas, start, str(old), command_id)
+        friends[index]["CommandID"] = command_id
+        self.dirty = True

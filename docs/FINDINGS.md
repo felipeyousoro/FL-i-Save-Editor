@@ -78,7 +78,7 @@ Equipment slots in `invWeapon` / `invArmor` / tools / shields / mounts store `it
 
 `PLAY_DATA_P.playCountData` (`PLAY_DATA_COUNT`) parses with play data. Integer counters there are editable. `startDateTime` and `saveDateTime` are s64 ticks shown read-only. Maps and the `islandPurchaseNums` array are left alone.
 
-Island name stays on the Player page. Placed buildings, houses, terrain, and buddies live in `CraftAreaStatusP` / `GDDNpcStatusP` after inventory. The Island layout page is withheld. Ginormosia area ranks stay on their own page.
+Island name stays on the Player page. `m_CraftAreaStatus` and `m_NpcStatus` round-trip. Named craft areas and buddy `CommandID` strings patch in place at the stored length. Terrain voxels are not rewritten. Ginormosia area ranks stay on their own page.
 
 ## Known field paths
 

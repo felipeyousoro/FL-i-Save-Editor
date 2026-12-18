@@ -18,6 +18,7 @@ TAB_NAMES = (
     "Appearance",
     "Events",
     "Collection",
+    "Island",
     "Ginormosia",
     "Records",
     "Backups",
@@ -30,7 +31,8 @@ TAB_ICONS = {
     "Appearance": "name",
     "Events": "area",
     "Collection": "rank",
-    "Ginormosia": "island",
+    "Island": "island",
+    "Ginormosia": "area",
     "Records": "exp",
     "Backups": "backup",
 }
@@ -93,6 +95,8 @@ class EditorApp(ctk.CTk):
         self.appear_entries: dict[str, ctk.CTkEntry] = {}
         self.weather_entries: dict[int, ctk.CTkEntry] = {}
         self.event_entries: dict[str, ctk.CTkEntry] = {}
+        self.island_map_entries: dict[tuple[str, int], ctk.CTkEntry] = {}
+        self.buddy_cmd_entries: dict[int, ctk.CTkEntry] = {}
         self._nav: dict[str, ctk.CTkButton] = {}
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._build()
@@ -330,6 +334,8 @@ class EditorApp(ctk.CTk):
         self.events_scroll.pack(fill="both", expand=True)
         self.coll_scroll = ctk.CTkScrollableFrame(self.pages["Collection"], fg_color="transparent")
         self.coll_scroll.pack(fill="both", expand=True)
+        self.island_scroll = ctk.CTkScrollableFrame(self.pages["Island"], fg_color="transparent")
+        self.island_scroll.pack(fill="both", expand=True)
         self.gin_scroll = ctk.CTkScrollableFrame(self.pages["Ginormosia"], fg_color="transparent")
         self.gin_scroll.pack(fill="both", expand=True)
         self.records_scroll = ctk.CTkScrollableFrame(self.pages["Records"], fg_color="transparent")
@@ -474,6 +480,7 @@ class EditorApp(ctk.CTk):
         self._clear(self.appear_scroll)
         self._clear(self.events_scroll)
         self._clear(self.coll_scroll)
+        self._clear(self.island_scroll)
         self._clear(self.gin_scroll)
         self._clear(self.records_scroll)
         self.gold_entry = None
@@ -503,6 +510,7 @@ class EditorApp(ctk.CTk):
         self._fill_appearance()
         self._fill_events()
         self._fill_collection()
+        self._fill_island()
         self._fill_ginormosia()
         self._fill_records()
         self._fill_backups()
@@ -1117,6 +1125,66 @@ class EditorApp(ctk.CTk):
             row.pack(fill="x", padx=14, pady=2)
             self._muted(row, rec["id"], width=280, anchor="w").pack(side="left")
             self._muted(row, str(rec["bitFlag"]), width=80, anchor="w").pack(side="left")
+
+    def _fill_island(self) -> None:
+        self.island_map_entries = {}
+        self.buddy_cmd_entries = {}
+        if self.save is None:
+            self._muted(self.island_scroll, "Open a save first.", anchor="w").pack(fill="x", padx=8, pady=8)
+            return
+        areas = self.save.island_areas()
+        buddies = self.save.island_buddies()
+        if not areas and not buddies:
+            self._muted(self.island_scroll, "Island layout did not round-trip on this save.", anchor="w").pack(
+                fill="x", padx=8, pady=8
+            )
+            return
+        acard = self._card(self.island_scroll)
+        acard.pack(fill="x", padx=4, pady=8)
+        self._heading(acard, "Placed areas").pack(anchor="w", padx=14, pady=(12, 4))
+        self._muted(acard, "Ginormosia ranks stay on their page. Names keep their stored length.", anchor="w").pack(
+            fill="x", padx=14
+        )
+        for area in areas:
+            row = ctk.CTkFrame(acard, fg_color="transparent")
+            row.pack(fill="x", padx=14, pady=2)
+            self._muted(row, f"{area['list']}[{area['index']}] · {area['objects']} objects", width=280, anchor="w").pack(
+                side="left"
+            )
+            e = self._entry(row, width=160)
+            e.insert(0, str(area.get("mapId") or ""))
+            e.pack(side="left")
+            self.island_map_entries[(area["list"], area["index"])] = e
+        bcard = self._card(self.island_scroll)
+        bcard.pack(fill="both", expand=True, padx=4, pady=8)
+        self._heading(bcard, "Buddies and houses").pack(anchor="w", padx=14, pady=(12, 4))
+        for buddy in buddies:
+            row = ctk.CTkFrame(bcard, fg_color="transparent")
+            row.pack(fill="x", padx=14, pady=2)
+            if buddy.get("kind") == "house":
+                self._muted(row, f"House quest {buddy.get('questId')}", anchor="w").pack(fill="x")
+                continue
+            self._muted(row, f"{buddy.get('mapId')} buddy {buddy['index']}", width=180, anchor="w").pack(side="left")
+            e = self._entry(row, width=160)
+            e.insert(0, str(buddy.get("CommandID") or ""))
+            e.pack(side="left")
+            self.buddy_cmd_entries[buddy["index"]] = e
+        self._primary(self.island_scroll, "Apply", self.apply_island, width=100).pack(anchor="e", padx=8, pady=8)
+
+    def apply_island(self) -> None:
+        if self.save is None:
+            return
+        try:
+            for (list_name, index), entry in self.island_map_entries.items():
+                self.save.set_island_area_name(list_name, index, "mapId", entry.get())
+            for index, entry in self.buddy_cmd_entries.items():
+                self.save.set_buddy_command(index, entry.get())
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            self._set_status(str(e))
+            return
+        self._mark_dirty()
+        self._set_status("Island layout kept in memory. Write save to put it on disk.")
 
     def _fill_ginormosia(self) -> None:
         ahead = ctk.CTkFrame(self.gin_scroll, fg_color="transparent")

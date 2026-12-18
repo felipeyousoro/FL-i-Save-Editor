@@ -34,6 +34,7 @@ Each phase ends with one Conventional Commit.
 | 34 | Weather and ActiveEventInfo | `feat: edit map events` |
 | 35 | Collection recipe map | `feat: edit the collection` |
 | 36 | Workshop grade, quality, skills | `feat: craft an item into the inventory` |
+| 37 | Island areas and buddies | `feat: edit the island layout` |
 | 22 | Add item (blocked on inventory parse) | `feat: add an item into a pocket` |
 | 23 | Skill boards (bit map unconfirmed) | `feat: edit skill boards` |
 | 24 | Appearance (blocked past inventory) | `feat: edit appearance` |
