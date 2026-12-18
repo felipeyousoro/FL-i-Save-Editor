@@ -30,4 +30,4 @@ Every write makes a SHA-256 backup under `%LOCALAPPDATA%\FLiSaveEditor\backups\`
 
 Do not commit save files or keys.
 
-Windows exe: GitHub Actions workflow `.github/workflows/windows-exe.yml` (Python 3.15, PyInstaller **onefile** `FLiSaveEditor.exe`). Local build: `python -m PyInstaller --windowed --onefile --name FLiSaveEditor --paths editor --add-data "assets/icons;assets/icons" editor/launcher.py` then run `dist\FLiSaveEditor.exe`. Do not copy only the onedir `FLiSaveEditor.exe` without `_internal`. Drop optional life and stat PNGs into `assets/icons/` before packaging.
+Windows exe: GitHub Actions workflow `.github/workflows/windows-exe.yml` (Python 3.15, PyInstaller **onefile** `FLiSaveEditor.exe`). Local build: `python -m PyInstaller --windowed --onefile --name FLiSaveEditor --paths editor --hidden-import PIL --hidden-import PIL.Image --hidden-import PIL.ImageDraw --collect-all PIL --add-data "assets/icons;assets/icons" editor/launcher.py` then run `dist\FLiSaveEditor.exe`. Do not copy only the onedir `FLiSaveEditor.exe` without `_internal`. Drop optional life and stat PNGs into `assets/icons/` before packaging.

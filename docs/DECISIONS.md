@@ -6,6 +6,7 @@
 | GUI | customtkinter | Native Python window. |
 | GUI chrome | Navy-slate CustomTkinter sidebar, header pills, collapsible files card | Version pills still read `SaveGameVersion` from the file. The window never displays the save key. Edits stay in memory until Write save. |
 | Editor icons | Wiki HUD PNGs in `assets/icons/`, then drawn glyphs | Life hex icons, Ginormosia region icons, Dosh, EXP, and rank come from fantasylife.wiki.gg (CC-BY-SA). Missing files still fall back to glyphs. |
+| Icon images | Pillow | `icons.py` imports `PIL` for PNG load and drawn glyphs. CustomTkinter does not install it. |
 | Save & launch | `steam://rungameid/2993780` after apply | Direct shipping-exe start writes a different save folder. Agent rules forbid EAC launch changes. |
 | Ginormosia ranks | Scan `map200000_area001`–`015`, patch the 6-byte area record in place | `m_HugeMapStatusP` sits after the inventory parse failure. |
 | First GUI screen | Read-only, show save-file version | `SaveGameVersion` plus engine version before any edit control. |

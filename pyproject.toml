@@ -11,6 +11,7 @@ readme = "README.md"
 dependencies = [
     "pycryptodome>=3.20",
     "customtkinter>=5.2",
+    "pillow>=10",
 ]
 
 [project.optional-dependencies]

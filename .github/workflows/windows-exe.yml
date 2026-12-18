@@ -20,7 +20,7 @@ jobs:
         run: python -m pytest -q editor/tests
       - name: PyInstaller
         run: |
-          python -m PyInstaller --noconfirm --clean --windowed --onefile --name FLiSaveEditor --paths editor --hidden-import customtkinter --hidden-import Crypto --collect-all customtkinter --add-data "assets/icons;assets/icons" editor/launcher.py
+          python -m PyInstaller --noconfirm --clean --windowed --onefile --name FLiSaveEditor --paths editor --hidden-import customtkinter --hidden-import Crypto --hidden-import PIL --hidden-import PIL.Image --hidden-import PIL.ImageDraw --collect-all customtkinter --collect-all PIL --add-data "assets/icons;assets/icons" editor/launcher.py
       - name: Leak check
         run: |
           python -c "from pathlib import Path; p=Path('dist/FLiSaveEditor.exe');
