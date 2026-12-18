@@ -6,7 +6,7 @@ See [FINDINGS.md](FINDINGS.md). Implement in `editor/fli_editor/container.py`.
 
 Key discovery: UTF-16LE runs of 32 printable ASCII characters in `NFL1-Win64-Shipping.exe`. A candidate is valid when decrypted byte 4 is a zlib CMF with method 8 and the CMF/FLG pair is a multiple of 31, then a full unpack succeeds.
 
-Optional local key file (gitignored): `local/aes_key.hex` (64 hex chars). Prefer the game exe when the file key fails after a game update.
+Optional local key file (gitignored): `local/aes_key.hex` (64 hex chars). Used by unpack, tests, and the command line — not a window field. Prefer the game exe when the file key fails after a game update.
 
 ## GVAS header (`SaveFile.header`)
 

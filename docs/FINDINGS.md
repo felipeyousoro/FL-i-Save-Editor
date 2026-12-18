@@ -33,7 +33,7 @@ zlib: level 6, memLevel 8, wbits 15
 
 - No `L5SV` header, no XOR layer, no Oodle.
 - File size is a multiple of 16.
-- The 32-byte key is a 32-character ASCII string stored as UTF-16LE in `NFL1-Win64-Shipping.exe`. Scan candidates, keep the one that decrypts the first block to a size prefix plus a zlib header and then fully unpacks. The GUI **Extract from exe** button runs that scan against a `*gamedata*.bin` and pastes 64 hex digits into the AES field. Do not commit the hex.
+- The 32-byte key is a 32-character ASCII string stored as UTF-16LE in `NFL1-Win64-Shipping.exe`. Scan candidates, keep the one that decrypts the first block to a size prefix plus a zlib header and then fully unpacks. The desktop window never shows or accepts the key. Tests and the command line may use a gitignored key file or `FLI_AES_KEY`. Do not commit the hex.
 
 ## GVAS body
 

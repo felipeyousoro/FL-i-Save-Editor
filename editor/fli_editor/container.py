@@ -163,8 +163,8 @@ def resolve_key(raw: bytes | None = None, *, typed_key: str | None = None, game_
             steam.remember_shipping_exe(exe)
             return key
     raise ContainerError(
-        "This save is encrypted. The editor reads the AES key from the game file "
-        "NFL1-Win64-Shipping.exe. Install Fantasy Life i, or use Locate game… and pick that exe."
+        "This save is encrypted. The editor reads the save key from NFL1-Win64-Shipping.exe. "
+        "Install Fantasy Life i, or use Browse… and pick that exe."
     )
 
 @dataclass

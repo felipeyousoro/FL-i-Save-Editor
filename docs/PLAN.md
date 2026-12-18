@@ -21,4 +21,6 @@ Each phase ends with one Conventional Commit.
 | 14 | Stack counts | `feat: edit item stack counts` |
 | 15 | Ginormosia area rank, unlock, points | `feat: edit ginormosia area ranks` |
 
-Later offline work (still one commit each): add-item, skill-board flags, appearance numbers, map-event phases, collection flags. Live editing is not a phase.
+| 16 | Window never shows or accepts the save key | `refactor: drop the save key from the window` |
+
+Later UI work is one phase per Conventional Commit (sidebar shell, then player, lives, backups, inventory, and later screens). Live editing is not a phase.

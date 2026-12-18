@@ -191,9 +191,8 @@ class EditorApp(ctk.CTk):
     def _build_config(self) -> None:
         wrap = self._card(self)
         wrap.grid(row=2, column=0, sticky="ew", padx=16, pady=4)
-        remembered = container.remembered_aes_key_text()
         exe = steam.remembered_shipping_exe()
-        self._config_open = not (bool(remembered) and bool(exe))
+        self._config_open = not bool(exe)
 
         header = ctk.CTkFrame(wrap, fg_color="transparent")
         header.pack(fill="x", padx=8, pady=6)
@@ -210,17 +209,6 @@ class EditorApp(ctk.CTk):
         self._config_toggle.pack(fill="x")
 
         self._config_body = ctk.CTkFrame(wrap, fg_color="transparent")
-        row_k = ctk.CTkFrame(self._config_body, fg_color="transparent")
-        row_k.pack(fill="x", padx=12, pady=(0, 8))
-        self._muted(row_k, "AES Save Key (32 ASCII / 64 hex)").pack(anchor="w")
-        key_row = ctk.CTkFrame(row_k, fg_color="transparent")
-        key_row.pack(fill="x", pady=(4, 0))
-        self.key_entry = self._entry(key_row, width=480)
-        self.key_entry.pack(side="left", fill="x", expand=True)
-        if remembered:
-            self.key_entry.insert(0, remembered)
-        self._secondary(key_row, "Extract from EXE", self.extract_key, width=150).pack(side="left", padx=(8, 0))
-
         row_g = ctk.CTkFrame(self._config_body, fg_color="transparent")
         row_g.pack(fill="x", padx=12, pady=(0, 12))
         self._muted(row_g, "Game EXE").pack(anchor="w")
@@ -323,61 +311,11 @@ class EditorApp(ctk.CTk):
         ctk.CTkLabel(wrap, text="", image=self._ctk_icon(icon), width=28).pack(side="left")
         ctk.CTkLabel(wrap, text=text, width=130, anchor="w", text_color=theme.TEXT).pack(side="left", padx=(8, 0))
 
-    def _typed_key(self) -> str | None:
-        text = self.key_entry.get().strip()
-        return text or None
-
-    def _set_key_text(self, text: str) -> None:
-        self.key_entry.delete(0, "end")
-        self.key_entry.insert(0, text)
-        container.remember_aes_key_text(text)
-
-    def extract_key(self) -> None:
-        hint = self._game_hint()
-        exe = steam.shipping_exe_from_hint(hint) if hint else None
-        if exe is None and not self.locate_game():
-            return
-        exe = steam.shipping_exe_from_hint(self._game_hint() or Path())
-        if exe is None:
-            messagebox.showerror("FL-i Save Editor", "Pick NFL1-Win64-Shipping.exe first.")
-            return
-        if self.save is not None:
-            raw = self.save.raw
-        else:
-            name = filedialog.askopenfilename(
-                title="Pick a *gamedata*.bin so the editor can test the key",
-                filetypes=[
-                    ("Fantasy Life i save", "*-gamedata.bin;*gamedata*.bin;*.bin"),
-                    ("All files", "*.*"),
-                ],
-            )
-            if not name:
-                return
-            raw = Path(name).read_bytes()
-        try:
-            key = container.key_from_game(exe, raw)
-        except OSError as e:
-            messagebox.showerror("FL-i Save Editor", str(e))
-            self._set_status(str(e))
-            return
-        if key is None:
-            messagebox.showerror(
-                "FL-i Save Editor",
-                "No 32-byte save key in that exe decrypted this file. Pick the shipping exe, not a launcher.",
-            )
-            return
-        self._set_key_text(container.key_as_hex(key))
-        messagebox.showinfo("FL-i Save Editor", "Key extracted from the exe and pasted into the AES field.")
-        self._set_status("AES key extracted from the game exe.")
-
     def _game_hint(self) -> Path | None:
         text = self.game_entry.get().strip()
         return Path(text) if text else None
 
-    def _persist_keys(self) -> None:
-        text = self.key_entry.get().strip()
-        if text:
-            container.remember_aes_key_text(text)
+    def _persist_game(self) -> None:
         hint = self._game_hint()
         if hint:
             exe = steam.shipping_exe_from_hint(hint)
@@ -385,13 +323,13 @@ class EditorApp(ctk.CTk):
                 steam.remember_shipping_exe(exe)
 
     def _load(self, path: Path) -> None:
-        self._persist_keys()
+        self._persist_game()
         try:
-            self.save = SaveFile.load(path, typed_key=self._typed_key(), game_exe=self._game_hint())
+            self.save = SaveFile.load(path, game_exe=self._game_hint())
         except container.ContainerError as e:
-            if "encrypted" in str(e).lower() and not self._typed_key() and self.locate_game():
+            if "encrypted" in str(e).lower() and self.locate_game():
                 try:
-                    self.save = SaveFile.load(path, typed_key=self._typed_key(), game_exe=self._game_hint())
+                    self.save = SaveFile.load(path, game_exe=self._game_hint())
                 except Exception as e2:
                     messagebox.showerror("FL-i Save Editor", str(e2))
                     self._set_status(str(e2))
@@ -404,7 +342,6 @@ class EditorApp(ctk.CTk):
             messagebox.showerror("FL-i Save Editor", str(e))
             self._set_status(str(e))
             return
-        self._set_key_text(container.key_as_hex(self.save.key))
         self.file_label.configure(text=f"Loaded: {path.name}")
         self.version_label.configure(text=f"Save Ver: {self.save.save_game_version}")
         self.engine_label.configure(text=f"Engine: {self.save.engine_version_string}")

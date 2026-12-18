@@ -13,9 +13,9 @@ def test_labels_exist():
         pytest.skip(f"no display: {e}")
     try:
         assert "Save Ver:" in app.version_label.cget("text")
-        assert app.key_entry is not None
+        assert not hasattr(app, "key_entry")
         assert app.game_entry is not None
-        assert hasattr(app, "extract_key")
+        assert not hasattr(app, "extract_key")
         assert hasattr(app, "apply_changes")
         assert hasattr(app, "backup_save")
         assert hasattr(app, "save_and_launch")

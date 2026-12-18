@@ -7,7 +7,7 @@ The game must be closed. This project does not live-edit a running process.
 ## Requirements
 
 - Python 3.15 on PATH (this repo does not install another interpreter)
-- A Steam install of the game (the editor reads the save key from `NFL1-Win64-Shipping.exe`)
+- A Steam install of the game (the editor reads the save key from `NFL1-Win64-Shipping.exe`; the window never shows or accepts that key)
 - A `*gamedata.bin` save
 
 ```
