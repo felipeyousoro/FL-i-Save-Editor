@@ -87,3 +87,61 @@ def find_life_u32_map(gvas: bytes) -> dict[str, tuple[int, int]]:
         if ok and len(out) == 15:
             return out
         start = at + 1
+
+def find_life_rank_map(gvas: bytes) -> dict[str, tuple[int, int]]:
+    needle = b"\x0f\x00\x00\x00\x09\x00\x00\x00life0000\x00"
+    start = 0
+    while True:
+        at = gvas.find(needle, start)
+        if at < 0:
+            raise ValueError("life rank map not found")
+        i = at + 4
+        out: dict[str, tuple[int, int]] = {}
+        ok = True
+        for expect in LIFE_IDS:
+            got = _read_ascii_name(gvas, i)
+            if got is None or got[0] != expect:
+                ok = False
+                break
+            name, i = got
+            if i + 9 > len(gvas):
+                ok = False
+                break
+            rank = gvas[i]
+            star = struct.unpack_from("<I", gvas, i + 1)[0]
+            skill = struct.unpack_from("<i", gvas, i + 5)[0]
+            if star > 10_000 or abs(skill) > 10_000:
+                ok = False
+                break
+            out[name] = (i, rank)
+            i += 9
+        if ok and len(out) == 15:
+            return out
+        start = at + 1
+
+def find_character_name(gvas: bytes) -> tuple[int, int, str]:
+    lv_at = gvas.find(b"\x0f\x00\x00\x00\x09\x00\x00\x00life0000\x00")
+    if lv_at < 0:
+        raise ValueError("life maps not found")
+    base = max(0, lv_at - 200)
+    window = gvas[base:lv_at]
+    best = None
+    for i in range(len(window) - 8):
+        ln = struct.unpack_from("<i", window, i)[0]
+        if not 2 <= ln <= 64:
+            continue
+        raw = window[i + 4 : i + 4 + ln]
+        if len(raw) != ln or raw[-1] != 0:
+            continue
+        try:
+            text = raw[:-1].decode("ascii")
+        except UnicodeDecodeError:
+            continue
+        if not text or text.startswith("life") or text.startswith("para_"):
+            continue
+        nxt = _read_ascii_name(window, i + 4 + ln) if i + 4 + ln < len(window) else None
+        if nxt and nxt[0].startswith("life"):
+            best = (base + i + 4, ln, text)
+    if best is None:
+        raise ValueError("character name not found")
+    return best

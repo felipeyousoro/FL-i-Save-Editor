@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import container, pattern, safety
-from .fields import LIFE_NAMES, find_life_u16_map
+from .fields import LIFE_NAMES, find_life_u16_map, find_life_u32_map
 
 U16_MAX = 0xFFFF
 
@@ -52,6 +52,7 @@ class SaveFile:
     full_data: dict | None = None
     dirty: bool = False
     _life_lv: dict[str, tuple[int, int]] = field(default_factory=dict)
+    _life_exp: dict[str, tuple[int, int]] = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: Path | str, key: bytes | None = None, schema: pattern.Schema | None = None) -> "SaveFile":
@@ -74,11 +75,16 @@ class SaveFile:
         except pattern.PatternError:
             full = None
         lv = {}
+        exp = {}
         try:
             lv = find_life_u16_map(gvas)
         except ValueError:
             lv = {}
-        return cls(path, raw, key, gvas, header, play, schema, full, False, lv)
+        try:
+            exp = find_life_u32_map(gvas)
+        except ValueError:
+            exp = {}
+        return cls(path, raw, key, gvas, header, play, schema, full, False, lv, exp)
 
     @property
     def save_game_version(self) -> int:
@@ -164,4 +170,15 @@ class SaveFile:
         off, _ = self._life_lv[life_id]
         self.gvas = self.gvas[:off] + struct.pack("<H", level) + self.gvas[off + 2 :]
         self._life_lv[life_id] = (off, level)
+        self.dirty = True
+
+    def set_life_exp(self, life_id: str, exp: int) -> None:
+        if life_id not in self._life_exp:
+            raise SaveFileError(f"unknown life id {life_id}")
+        exp = int(exp)
+        if not 0 <= exp <= 0xFFFFFFFF:
+            raise SaveFileError("exp out of u32 range")
+        off, _ = self._life_exp[life_id]
+        self.gvas = self.gvas[:off] + struct.pack("<I", exp) + self.gvas[off + 4 :]
+        self._life_exp[life_id] = (off, exp)
         self.dirty = True

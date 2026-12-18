@@ -31,6 +31,15 @@ def cmd_info(args) -> int:
     print(f"class\t{sf.save_class}")
     return 0
 
+def cmd_set_exp(args) -> int:
+    sf = SaveFile.load(_save_path(args))
+    sf.set_life_exp(args.life, args.exp)
+    if args.dry_run:
+        return 0
+    sf.save(out=Path(args.out) if args.out else None, reason="exp")
+    print(f"set\t{args.life}\texp\t{args.exp}")
+    return 0
+
 def cmd_set_level(args) -> int:
     sf = SaveFile.load(_save_path(args))
     sf.set_life_level(args.life, args.level)
@@ -87,6 +96,11 @@ def main(argv: list[str] | None = None) -> int:
     p_lv.add_argument("level", type=int)
     p_lv.add_argument("--dry-run", action="store_true")
     p_lv.add_argument("--out")
+    p_exp = sub.add_parser("set-exp", help="set one Life exp")
+    p_exp.add_argument("life")
+    p_exp.add_argument("exp", type=int)
+    p_exp.add_argument("--dry-run", action="store_true")
+    p_exp.add_argument("--out")
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
     if args.cmd == "info":
         return cmd_info(args)
@@ -96,4 +110,6 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_set_money(args)
     if args.cmd == "set-level":
         return cmd_set_level(args)
+    if args.cmd == "set-exp":
+        return cmd_set_exp(args)
     return cmd_gui(args)
