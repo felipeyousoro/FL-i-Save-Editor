@@ -66,6 +66,8 @@ Edits on this file patch scalars in the unpacked GVAS, then recompress. Do not r
 
 Checked again 2026-12-18: the workspace copy of the save is not present, so the `None` prefix at inventory was not re-dumped. The 2.2.0 pattern still starts `InventoryStatusDataP` with `Array<InventoryInfoConsume>`. The Inventory page is withheld until that parse is byte-exact on a real file. Adding an item to a pocket is withheld for the same reason: it needs a free slot in a parsed `inv*` array.
 
+`FlagStatus_P` already walks on this layout (ends at GVAS offset 166510). It contains `skillPanelBitFlag` and `skillPanelUnlockBitFlag` as `Array<u8>`. The mapping from those bits to a Life's board nodes is not confirmed, so the Skills page is withheld.
+
 ## Known field paths
 
 | What | Path |
