@@ -31,6 +31,11 @@ def cmd_info(args) -> int:
     print(f"class\t{sf.save_class}")
     return 0
 
+def cmd_set_stock(args) -> int:
+    sf = SaveFile.load(_save_path(args))
+    sf.set_stock(args.category, args.index, args.stock)
+    return 0
+
 def cmd_set_play_time(args) -> int:
     sf = SaveFile.load(_save_path(args))
     sf.play_time_seconds = args.seconds
@@ -151,6 +156,10 @@ def main(argv: list[str] | None = None) -> int:
     p_pt.add_argument("seconds", type=int)
     p_pt.add_argument("--dry-run", action="store_true")
     p_pt.add_argument("--out")
+    p_st = sub.add_parser("set-stock", help="set a stack count (needs matching inventory schema)")
+    p_st.add_argument("category")
+    p_st.add_argument("index", type=int)
+    p_st.add_argument("stock", type=int)
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
     if args.cmd == "info":
         return cmd_info(args)
@@ -170,4 +179,6 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_set_island(args)
     if args.cmd == "set-play-time":
         return cmd_set_play_time(args)
+    if args.cmd == "set-stock":
+        return cmd_set_stock(args)
     return cmd_gui(args)

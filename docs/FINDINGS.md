@@ -62,7 +62,7 @@ Checked with our parser and `fli_sav_pattern.txt` on the 204,928-byte file.
 | `m_InventoryStatus` | **Fails.** Pattern expects `Array<InventoryInfoConsume>` first; this file has other bytes (`00 00 4e 6f 6e 65 00…`). Full parse→reserialize is **not** possible with the 2.2.0 layout. |
 | Life levels | `Map<Name,u16>` of `life0000`–`life0014` is still present later in the body (Brand New level 3). Located by scanning, not by walking inventory. |
 
-Edits on this file patch scalars in the unpacked GVAS, then recompress. Do not rewrite the whole SaveData tree until inventory layout is updated.
+Edits on this file patch scalars in the unpacked GVAS, then recompress. Do not rewrite the whole SaveData tree until inventory layout is updated. `set-stock` refuses until `m_InventoryStatus` parses.
 
 ## Known field paths
 

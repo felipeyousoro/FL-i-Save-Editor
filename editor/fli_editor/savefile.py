@@ -270,3 +270,21 @@ class SaveFile:
         self.gvas = self.gvas[: cur.i] + struct.pack("<I", value) + self.gvas[cur.i + 4 :]
         self.play["playTime"] = value
         self.dirty = True
+
+    def inventory_categories(self) -> list[str]:
+        if self.full_data is None:
+            return []
+        inv = self.full_data["saveData"]["m_InventoryStatus"]
+        return [k for k, v in inv.items() if k.startswith("inv") and isinstance(v, list)]
+
+    def set_stock(self, category: str, index: int, stock: int) -> None:
+        if self.full_data is None:
+            raise SaveFileError(
+                "inventory layout on this save does not match the 2.2.0 pattern; stack edits need an updated schema"
+            )
+        it = self.full_data["saveData"]["m_InventoryStatus"][category][index]
+        if "stockNum" not in it:
+            raise SaveFileError(f"{category} items are not stackable")
+        if not 1 <= int(stock) <= 0xFFFF:
+            raise SaveFileError("stock must be 1..65535")
+        raise SaveFileError("full-body rewrite is not enabled until inventory roundtrips")
