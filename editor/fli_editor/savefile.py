@@ -600,3 +600,19 @@ class SaveFile:
         off = rows[event_id]["offset"]
         self.gvas = self.gvas[:off] + struct.pack("<b", count) + self.gvas[off + 1 :]
         self.dirty = True
+
+    def recipes(self) -> list[dict]:
+        if self.rest_walk is None or "m_RecipeStatus" not in self.rest_walk.fields:
+            return []
+        info = self.rest_walk.fields["m_RecipeStatus"].value.get("recipeInfoMap") or []
+        out = []
+        for kv in info:
+            flag = kv["value"]["bitFlag"] if isinstance(kv["value"], dict) else kv["value"]
+            out.append({"id": kv["key"], "bitFlag": int(flag)})
+        return out
+
+    def set_recipe_flag(self, recipe_id: str, bit_flag: int) -> None:
+        rows = self.recipes()
+        if not any(r["id"] == recipe_id for r in rows):
+            raise SaveFileError(f"recipe {recipe_id} is not in recipeInfoMap")
+        raise SaveFileError("recipeInfoMap has no stored rows to patch on this save")

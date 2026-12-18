@@ -10,13 +10,14 @@ from . import __version__, container, icons, inventory, paths, safety, steam, th
 from .fields import LIFE_GROUPS
 from .savefile import S32_MAX, SaveFile
 
-TAB_NAMES = ("Player", "Lives", "Inventory", "Appearance", "Events", "Ginormosia", "Records", "Backups")
+TAB_NAMES = ("Player", "Lives", "Inventory", "Appearance", "Events", "Collection", "Ginormosia", "Records", "Backups")
 TAB_ICONS = {
     "Player": "name",
     "Lives": "life0003",
     "Inventory": "gold",
     "Appearance": "name",
     "Events": "area",
+    "Collection": "rank",
     "Ginormosia": "island",
     "Records": "exp",
     "Backups": "backup",
@@ -309,6 +310,8 @@ class EditorApp(ctk.CTk):
         self.appear_scroll.pack(fill="both", expand=True)
         self.events_scroll = ctk.CTkScrollableFrame(self.pages["Events"], fg_color="transparent")
         self.events_scroll.pack(fill="both", expand=True)
+        self.coll_scroll = ctk.CTkScrollableFrame(self.pages["Collection"], fg_color="transparent")
+        self.coll_scroll.pack(fill="both", expand=True)
         self.gin_scroll = ctk.CTkScrollableFrame(self.pages["Ginormosia"], fg_color="transparent")
         self.gin_scroll.pack(fill="both", expand=True)
         self.records_scroll = ctk.CTkScrollableFrame(self.pages["Records"], fg_color="transparent")
@@ -451,6 +454,7 @@ class EditorApp(ctk.CTk):
         self._clear(self.inv_scroll)
         self._clear(self.appear_scroll)
         self._clear(self.events_scroll)
+        self._clear(self.coll_scroll)
         self._clear(self.gin_scroll)
         self._clear(self.records_scroll)
         self.gold_entry = None
@@ -478,6 +482,7 @@ class EditorApp(ctk.CTk):
         self._fill_inventory()
         self._fill_appearance()
         self._fill_events()
+        self._fill_collection()
         self._fill_ginormosia()
         self._fill_records()
         self._fill_backups()
@@ -982,6 +987,33 @@ class EditorApp(ctk.CTk):
             return
         self._mark_dirty()
         self._set_status("Events kept in memory. Write save to put them on disk.")
+
+    def _fill_collection(self) -> None:
+        if self.save is None:
+            self._muted(self.coll_scroll, "Open a save first.", anchor="w").pack(fill="x", padx=8, pady=8)
+            return
+        recipes = self.save.recipes()
+        card = self._card(self.coll_scroll)
+        card.pack(fill="both", expand=True, padx=4, pady=8)
+        self._heading(card, "Collection").pack(anchor="w", padx=14, pady=(12, 4))
+        if not recipes:
+            self._muted(
+                card,
+                "recipeInfoMap is empty on this save, so recipe bitFlag unlocks have nothing to patch. Library flag bits are 2048 long and are not mapped to encyclopedia rows.",
+                anchor="w",
+                wraplength=640,
+                justify="left",
+            ).pack(fill="x", padx=14, pady=8)
+            held = [s for s in self.save.stacks() if s["pocket"] == "invRecipe" and not s["empty"]]
+            self._muted(card, f"Recipe pocket already holds {len(held)} ids.", anchor="w").pack(
+                fill="x", padx=14, pady=(0, 12)
+            )
+            return
+        for rec in recipes:
+            row = ctk.CTkFrame(card, fg_color="transparent")
+            row.pack(fill="x", padx=14, pady=2)
+            self._muted(row, rec["id"], width=280, anchor="w").pack(side="left")
+            self._muted(row, str(rec["bitFlag"]), width=80, anchor="w").pack(side="left")
 
     def _fill_ginormosia(self) -> None:
         ahead = ctk.CTkFrame(self.gin_scroll, fg_color="transparent")

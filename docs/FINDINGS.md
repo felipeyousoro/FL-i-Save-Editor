@@ -72,7 +72,7 @@ Empty slots store ItemId as the 4-character name `None` (9 bytes). Typical item 
 
 `m_WeatherStatus` round-trips (three `weatherType` u8 values). `QuestStatusP.ActiveEventInfo` has 25 named events; `timePeriodChangeCount` is patched in place. Ginormosia area ranks stay on their own page.
 
-`RecipeStatusP.recipeInfoMap` sits after inventory. `FlagStatus_P` already has `GlobalLibraryFlag` / `GlobalLibraryNewFlag`, but those bits are not mapped to recipes, encyclopedia rows, or gifts. The Collection page is withheld.
+`m_RecipeStatus` round-trips and `recipeInfoMap` has 0 entries on this save, so there is no `bitFlag` to set. `GlobalLibraryFlag` is 2048 bytes and is not mapped to encyclopedia or gift rows.
 
 Workshop crafts need a parsed inventory slot plus `InventoryInfoEquip` grade, quality, bonus, and skills. Those sit in `m_InventoryStatus`. The Workshop page is withheld until inventory round-trips.
 
