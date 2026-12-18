@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import container, pattern
+from . import container, pattern, safety
 from .fields import find_life_u16_map
+
+S32_MAX = 2**31 - 1
 
 class SaveFileError(RuntimeError):
     pass
@@ -93,3 +96,53 @@ class SaveFile:
 
     def packed_bytes(self) -> bytes:
         return container.pack_keeping_original(self.gvas, self.key, self.raw)
+
+    def _money_offset(self) -> int:
+        if self.schema is None:
+            raise SaveFileError("no schema")
+        cur = pattern.Cursor(self.gvas)
+        pattern.decode_struct(cur, self.schema, "Header")
+        save = self.schema.structs["SaveData"]
+        if save.get("super"):
+            pattern.decode_struct(cur, self.schema, save["super"])
+        params = list(save["parameters"].items())
+        pattern.decode_value(cur, self.schema, params[0][1])
+        play_t = params[1][1]
+        st = self.schema.structs[play_t if isinstance(play_t, str) else play_t]
+        if st.get("super"):
+            pattern.decode_struct(cur, self.schema, st["super"])
+        for param, ptype in st["parameters"].items():
+            if param == "Money":
+                return cur.i
+            pattern.decode_value(cur, self.schema, ptype)
+        raise SaveFileError("Money field not in PLAY_DATA_P")
+
+    @property
+    def money(self) -> int:
+        if self.play is not None:
+            return int(self.play["Money"])
+        raise SaveFileError("PlayData did not parse; cannot read gold")
+
+    @money.setter
+    def money(self, value: int) -> None:
+        value = int(value)
+        if not 0 <= value <= S32_MAX:
+            raise SaveFileError(f"gold must be 0..{S32_MAX}")
+        off = self._money_offset()
+        self.gvas = self.gvas[:off] + struct.pack("<i", value) + self.gvas[off + 4 :]
+        if self.play is not None:
+            self.play["Money"] = value
+        self.dirty = True
+
+    def save(self, *, dry_run: bool = False, out: Path | None = None, reason: str = "edit") -> Path | None:
+        packed = self.packed_bytes()
+        if dry_run:
+            return None
+        dest = Path(out) if out else self.path
+        if dest.resolve() != self.path.resolve():
+            dest.write_bytes(packed)
+            return dest
+        safety.write_save(self.path, packed, self.raw, reason=reason)
+        self.raw = packed
+        self.dirty = False
+        return self.path

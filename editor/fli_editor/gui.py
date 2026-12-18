@@ -31,6 +31,7 @@ class EditorApp(ctk.CTk):
 
         self.fields = ctk.CTkFrame(self)
         self.fields.pack(fill="both", expand=True, padx=12, pady=12)
+        self.gold_entry: ctk.CTkEntry | None = None
 
     def _load(self, path: Path) -> None:
         try:
@@ -47,6 +48,27 @@ class EditorApp(ctk.CTk):
     def refresh_fields(self) -> None:
         for w in self.fields.winfo_children():
             w.destroy()
+        self.gold_entry = None
+        if self.save is None or self.save.play is None:
+            return
+        row = ctk.CTkFrame(self.fields)
+        row.pack(fill="x", pady=8)
+        ctk.CTkLabel(row, text="Gold (Dosh)").pack(side="left", padx=8)
+        self.gold_entry = ctk.CTkEntry(row, width=160)
+        self.gold_entry.insert(0, str(self.save.money))
+        self.gold_entry.pack(side="left")
+        ctk.CTkButton(row, text="Save", command=self.save_gold).pack(side="left", padx=8)
+
+    def save_gold(self) -> None:
+        if self.save is None or self.gold_entry is None:
+            return
+        try:
+            self.save.money = int(self.gold_entry.get())
+            self.save.save(reason="gold")
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            return
+        messagebox.showinfo("FL-i Save Editor", "Gold written. Keep the game closed until you load this save.")
 
     def open_save(self) -> None:
         name = filedialog.askopenfilename(

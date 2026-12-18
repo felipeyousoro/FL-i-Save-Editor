@@ -31,6 +31,20 @@ def cmd_info(args) -> int:
     print(f"class\t{sf.save_class}")
     return 0
 
+def cmd_set_money(args) -> int:
+    sf = SaveFile.load(_save_path(args))
+    print(f"gold_before\t{sf.money}")
+    sf.money = args.value
+    print(f"gold_after\t{sf.money}")
+    out = Path(args.out) if args.out else None
+    if args.dry_run:
+        packed = sf.packed_bytes()
+        print(f"packed_bytes\t{len(packed)}")
+        return 0
+    sf.save(out=out, reason="gold")
+    print("wrote\t", out or sf.path)
+    return 0
+
 def cmd_verify(args) -> int:
     from . import container, safety
 
@@ -54,9 +68,15 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("gui", help="open the window")
     sub.add_parser("info", help="print save file version")
     sub.add_parser("verify", help="check container, header, and write guard")
+    p_money = sub.add_parser("set-money", help="set Dosh (gold)")
+    p_money.add_argument("value", type=int)
+    p_money.add_argument("--dry-run", action="store_true")
+    p_money.add_argument("--out", help="write a copy instead of replacing the save")
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
     if args.cmd == "info":
         return cmd_info(args)
     if args.cmd == "verify":
         return cmd_verify(args)
+    if args.cmd == "set-money":
+        return cmd_set_money(args)
     return cmd_gui(args)
