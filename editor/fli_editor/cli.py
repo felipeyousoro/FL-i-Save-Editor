@@ -31,6 +31,14 @@ def cmd_info(args) -> int:
     print(f"class\t{sf.save_class}")
     return 0
 
+def cmd_set_island(args) -> int:
+    sf = SaveFile.load(_save_path(args))
+    sf.island_name = args.name
+    if not args.dry_run:
+        sf.save(out=Path(args.out) if args.out else None, reason="island")
+    print("island_len\t", len(sf.island_name))
+    return 0
+
 def cmd_set_name(args) -> int:
     sf = SaveFile.load(_save_path(args))
     print(f"name_before\t{sf.character_name}")
@@ -127,6 +135,10 @@ def main(argv: list[str] | None = None) -> int:
     p_name.add_argument("name")
     p_name.add_argument("--dry-run", action="store_true")
     p_name.add_argument("--out")
+    p_island = sub.add_parser("set-island", help="set island name (same length)")
+    p_island.add_argument("name")
+    p_island.add_argument("--dry-run", action="store_true")
+    p_island.add_argument("--out")
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
     if args.cmd == "info":
         return cmd_info(args)
@@ -142,4 +154,6 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_set_rank(args)
     if args.cmd == "set-name":
         return cmd_set_name(args)
+    if args.cmd == "set-island":
+        return cmd_set_island(args)
     return cmd_gui(args)

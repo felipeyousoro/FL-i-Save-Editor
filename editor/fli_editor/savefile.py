@@ -131,6 +131,26 @@ class SaveFile:
             pattern.decode_value(cur, self.schema, ptype)
         raise SaveFileError("Money field not in PLAY_DATA_P")
 
+    def _play_cursor_at(self, field: str) -> tuple[pattern.Cursor, object]:
+        if self.schema is None:
+            raise SaveFileError("no schema")
+        cur = pattern.Cursor(self.gvas)
+        pattern.decode_struct(cur, self.schema, "Header")
+        save = self.schema.structs["SaveData"]
+        if save.get("super"):
+            pattern.decode_struct(cur, self.schema, save["super"])
+        params = list(save["parameters"].items())
+        pattern.decode_value(cur, self.schema, params[0][1])
+        play_t = params[1][1]
+        st = self.schema.structs[play_t if isinstance(play_t, str) else play_t]
+        if st.get("super"):
+            pattern.decode_struct(cur, self.schema, st["super"])
+        for param, ptype in st["parameters"].items():
+            if param == field:
+                return cur, ptype
+            pattern.decode_value(cur, self.schema, ptype)
+        raise SaveFileError(f"{field} not in PLAY_DATA_P")
+
     @property
     def money(self) -> int:
         if self.play is not None:
@@ -215,3 +235,22 @@ class SaveFile:
     def character_name(self, name: str) -> None:
         off, stored_len, _ = find_character_name(self.gvas)
         self._patch_ascii_string(off, stored_len, name)
+
+    @property
+    def island_name(self) -> str:
+        if self.play is None:
+            raise SaveFileError("PlayData did not parse")
+        v = self.play.get("islandName")
+        if isinstance(v, dict):
+            return v.get("content") or ""
+        return v or ""
+
+    @island_name.setter
+    def island_name(self, name: str) -> None:
+        cur, ptype = self._play_cursor_at("islandName")
+        start = cur.i
+        pattern.decode_value(cur, self.schema, ptype)
+        stored_len = cur.i - start - 4
+        self._patch_ascii_string(start + 4, stored_len, name)
+        if self.play is not None:
+            self.play["islandName"] = name

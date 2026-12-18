@@ -72,6 +72,13 @@ class EditorApp(ctk.CTk):
             self.gold_entry.insert(0, str(self.save.money))
             self.gold_entry.pack(side="left")
             ctk.CTkButton(row, text="Save gold", command=self.save_gold).pack(side="left", padx=8)
+            row_i = ctk.CTkFrame(self.fields)
+            row_i.pack(fill="x", pady=4)
+            ctk.CTkLabel(row_i, text="Island").pack(side="left", padx=8)
+            self.island_entry = ctk.CTkEntry(row_i, width=160)
+            self.island_entry.insert(0, self.save.island_name)
+            self.island_entry.pack(side="left")
+            ctk.CTkButton(row_i, text="Save island", command=self.save_island).pack(side="left", padx=8)
         for life in self.save.lives():
             r = ctk.CTkFrame(self.fields)
             r.pack(fill="x", pady=2)
@@ -103,6 +110,17 @@ class EditorApp(ctk.CTk):
             messagebox.showerror("FL-i Save Editor", str(e))
             return
         messagebox.showinfo("FL-i Save Editor", "Name written.")
+
+    def save_island(self) -> None:
+        if self.save is None:
+            return
+        try:
+            self.save.island_name = self.island_entry.get()
+            self.save.save(reason="island")
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            return
+        messagebox.showinfo("FL-i Save Editor", "Island name written.")
 
     def save_gold(self) -> None:
         if self.save is None or self.gold_entry is None:
