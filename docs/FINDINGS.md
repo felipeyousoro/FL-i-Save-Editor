@@ -72,6 +72,8 @@ Checked again 2026-12-18: the workspace copy of the save is not present, so the 
 
 `HugeMapStatusP` and `WeatherStatusP` sit after inventory. Area ranks are already patched by scanning `map200000_area001`–`015`. Active map events and weather are not located that way. The Events page is withheld.
 
+`RecipeStatusP.recipeInfoMap` sits after inventory. `FlagStatus_P` already has `GlobalLibraryFlag` / `GlobalLibraryNewFlag`, but those bits are not mapped to recipes, encyclopedia rows, or gifts. The Collection page is withheld.
+
 ## Known field paths
 
 | What | Path |

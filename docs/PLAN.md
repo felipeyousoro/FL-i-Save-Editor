@@ -31,5 +31,6 @@ Each phase ends with one Conventional Commit.
 | 23 | Skill boards (bit map unconfirmed) | `feat: edit skill boards` |
 | 24 | Appearance (blocked past inventory) | `feat: edit appearance` |
 | 25 | Map events (blocked past inventory) | `feat: edit map events` |
+| 26 | Collection (recipe map unconfirmed) | `feat: edit the collection` |
 
 Later UI work is one phase per Conventional Commit (sidebar shell, then player, lives, backups, inventory, and later screens). Live editing is not a phase.
