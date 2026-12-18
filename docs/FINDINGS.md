@@ -14,6 +14,12 @@ Schema is not vendored in git. Load it from gitignored `reference/pattern/` when
 | Size | 204,928 bytes |
 | First bytes | ciphertext (no plaintext magic) |
 | Earlier published sample of the same name | 153,360 bytes (October 2026) |
+| Unpacked GVAS | 8,132,517 bytes, magic `GVAS` |
+| SaveGameVersion | 3 |
+| Package UE4 / UE5 | 522 / 1012 |
+| Engine | 5.4.4 |
+
+Unpack with the community AES key succeeds. **Recompress with Python 3.15 zlib level 6 / memLevel 8 / wbits 15 is not byte-identical** (204,992 vs original zlib 204,879). An earlier sample reported an exact match on their smaller sample under Python 3.12. No-op writes therefore keep the original ciphertext. Edits recompress with those zlib settings and a new MD5 footer; the game is expected to accept any valid zlib stream.
 
 This file is larger than their published sample. Field layout must be proved on **this** file before edits.
 
