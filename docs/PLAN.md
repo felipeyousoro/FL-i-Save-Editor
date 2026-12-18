@@ -19,5 +19,6 @@ Each phase ends with one Conventional Commit.
 | 12 | Island name | `feat: edit island name` |
 | 13 | Play time | `feat: edit play time` |
 | 14 | Stack counts | `feat: edit item stack counts` |
+| 15 | Ginormosia area rank, unlock, points | `feat: edit ginormosia area ranks` |
 
 Later offline work (still one commit each): add-item, skill-board flags, appearance numbers, map-event phases, collection flags. Live editing is not a phase.

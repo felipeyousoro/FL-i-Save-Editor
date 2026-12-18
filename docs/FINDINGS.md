@@ -75,6 +75,7 @@ Edits on this file patch scalars in the unpacked GVAS, then recompress. Do not r
 | Life level | `m_stAvatarP[0].m_lv` Map Name→u16, ids `life0000`–`life0014` |
 | Life exp | `m_stAvatarP[0].m_exp` Map Name→u32 |
 | License rank | `m_stAvatarP[0].m_lifeStatus[].licenseRank` |
+| Ginormosia area | `m_HugeMapStatusP.areaStatus` Map Name→`HugeMapAreaStatusP`: u8 `nowAreaRank`, u8 `releaseAreaRank`, u32 `AreaPoint`. Keys `map200000_area001`–`015`. One map on the local save; full parse still stops at inventory, so the editor scans this map. |
 | Stacks | `m_InventoryStatus.inv*` `stockNum` u16 |
 
 ## Out of scope here

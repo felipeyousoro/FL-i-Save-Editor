@@ -82,6 +82,9 @@ def _glyph(d: ImageDraw.ImageDraw, kind: str, ink: str = "#f8fafc") -> None:
     elif kind == "island":
         d.ellipse((4, 14, 28, 28), fill=ink)
         d.polygon([(16, 6), (22, 16), (10, 16)], fill="#bbf7d0")
+    elif kind == "pin":
+        d.ellipse((8, 4, 24, 20), fill=ink)
+        d.polygon([(16, 28), (10, 16), (22, 16)], fill=ink)
     elif kind == "clock":
         d.ellipse((4, 4, 28, 28), fill=ink)
         d.line((16, 16, 16, 8), fill="#0f172a", width=2)
@@ -103,6 +106,7 @@ def image(name: str) -> Image.Image:
         "name": ("#334155", "person"),
         "gold": ("#ca8a04", "coin"),
         "island": ("#0f766e", "island"),
+        "area": ("#b45309", "pin"),
         "time": ("#1d4ed8", "clock"),
         "key": ("#57534e", "key"),
     }

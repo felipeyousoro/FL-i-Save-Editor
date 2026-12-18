@@ -5,7 +5,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import container, pattern, safety
-from .fields import LIFE_NAMES, find_character_name, find_life_rank_map, find_life_u16_map, find_life_u32_map
+from .fields import (
+    AREA_NAMES,
+    LIFE_NAMES,
+    find_area_status,
+    find_character_name,
+    find_life_rank_map,
+    find_life_u16_map,
+    find_life_u32_map,
+)
 
 U16_MAX = 0xFFFF
 
@@ -54,6 +62,7 @@ class SaveFile:
     _life_lv: dict[str, tuple[int, int]] = field(default_factory=dict)
     _life_exp: dict[str, tuple[int, int]] = field(default_factory=dict)
     _life_rank: dict[str, tuple[int, int]] = field(default_factory=dict)
+    _areas: dict[str, tuple[int, int, int, int]] = field(default_factory=dict)
 
     @classmethod
     def load(
@@ -102,7 +111,12 @@ class SaveFile:
             rank = find_life_rank_map(gvas)
         except ValueError:
             rank = {}
-        return cls(path, raw, key, gvas, header, play, schema, full, False, lv, exp, rank)
+        areas = {}
+        try:
+            areas = find_area_status(gvas)
+        except ValueError:
+            areas = {}
+        return cls(path, raw, key, gvas, header, play, schema, full, False, lv, exp, rank, areas)
 
     @property
     def save_game_version(self) -> int:
@@ -219,6 +233,37 @@ class SaveFile:
         off, _ = self._life_exp[life_id]
         self.gvas = self.gvas[:off] + struct.pack("<I", exp) + self.gvas[off + 4 :]
         self._life_exp[life_id] = (off, exp)
+        self.dirty = True
+
+    def areas(self) -> list[dict]:
+        out = []
+        for area_id, (off, now, release, points) in self._areas.items():
+            out.append(
+                {
+                    "id": area_id,
+                    "name": AREA_NAMES.get(area_id, area_id),
+                    "offset": off,
+                    "now": now,
+                    "release": release,
+                    "points": points,
+                }
+            )
+        return out
+
+    def set_area(self, area_id: str, now: int, release: int, points: int) -> None:
+        if area_id not in self._areas:
+            raise SaveFileError(f"unknown area id {area_id}")
+        now = int(now)
+        release = int(release)
+        points = int(points)
+        if not 0 <= now <= 255 or not 0 <= release <= 255:
+            raise SaveFileError("area rank must be 0..255")
+        if not 0 <= points <= 0xFFFFFFFF:
+            raise SaveFileError("area points out of u32 range")
+        off, _, _, _ = self._areas[area_id]
+        blob = bytes((now, release)) + struct.pack("<I", points)
+        self.gvas = self.gvas[:off] + blob + self.gvas[off + 6 :]
+        self._areas[area_id] = (off, now, release, points)
         self.dirty = True
 
     def set_life_rank(self, life_id: str, rank: int) -> None:

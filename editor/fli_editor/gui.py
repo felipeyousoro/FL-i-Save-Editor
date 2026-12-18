@@ -23,6 +23,9 @@ class EditorApp(ctk.CTk):
         self.level_entries: dict[str, ctk.CTkEntry] = {}
         self.exp_entries: dict[str, ctk.CTkEntry] = {}
         self.rank_entries: dict[str, ctk.CTkEntry] = {}
+        self.area_now: dict[str, ctk.CTkEntry] = {}
+        self.area_release: dict[str, ctk.CTkEntry] = {}
+        self.area_points: dict[str, ctk.CTkEntry] = {}
 
         keys = ctk.CTkFrame(self)
         keys.pack(fill="x", padx=12, pady=(12, 0))
@@ -194,6 +197,9 @@ class EditorApp(ctk.CTk):
         self.level_entries = {}
         self.exp_entries = {}
         self.rank_entries = {}
+        self.area_now = {}
+        self.area_release = {}
+        self.area_points = {}
         if self.save is None:
             ctk.CTkLabel(self.player_scroll, text="Open a *gamedata*.bin to edit.", anchor="w").pack(fill="x", padx=8, pady=8)
             return
@@ -254,14 +260,39 @@ class EditorApp(ctk.CTk):
             self.island_entry = self._field_row(
                 self.gin_scroll, "island", "Island name", self.save.island_name, "Save island", self.save_island
             )
-            ctk.CTkLabel(
-                self.gin_scroll,
-                text="Island name is the only Ginormosia / world field mapped so far.",
-                anchor="w",
-                wraplength=640,
-            ).pack(fill="x", padx=8, pady=8)
         else:
-            ctk.CTkLabel(self.gin_scroll, text="No world fields parsed.", anchor="w").pack(fill="x", padx=8, pady=8)
+            ctk.CTkLabel(self.gin_scroll, text="Island name was not parsed.", anchor="w").pack(fill="x", padx=8, pady=8)
+
+        ahead = ctk.CTkFrame(self.gin_scroll)
+        ahead.pack(fill="x", pady=(12, 8), padx=4)
+        ctk.CTkLabel(ahead, text="", width=36).pack(side="left")
+        ctk.CTkLabel(ahead, text="Area", width=220, anchor="w").pack(side="left", padx=8)
+        ctk.CTkLabel(ahead, text="Current rank", width=90, anchor="w").pack(side="left")
+        ctk.CTkLabel(ahead, text="Unlocked rank", width=110, anchor="w").pack(side="left", padx=4)
+        ctk.CTkLabel(ahead, text="Points", width=100, anchor="w").pack(side="left", padx=4)
+        for area in self.save.areas():
+            r = ctk.CTkFrame(self.gin_scroll)
+            r.pack(fill="x", pady=2, padx=4)
+            ctk.CTkLabel(r, text="", image=self._ctk_icon("area"), width=36).pack(side="left")
+            ctk.CTkLabel(r, text=area["name"], width=220, anchor="w").pack(side="left", padx=8)
+            now = ctk.CTkEntry(r, width=90)
+            now.insert(0, str(area["now"]))
+            now.pack(side="left")
+            rel = ctk.CTkEntry(r, width=110)
+            rel.insert(0, str(area["release"]))
+            rel.pack(side="left", padx=4)
+            pts = ctk.CTkEntry(r, width=100)
+            pts.insert(0, str(area["points"]))
+            pts.pack(side="left", padx=4)
+            self.area_now[area["id"]] = now
+            self.area_release[area["id"]] = rel
+            self.area_points[area["id"]] = pts
+        if self.area_now:
+            ctk.CTkButton(self.gin_scroll, text="Save areas", command=self.save_areas).pack(pady=12)
+        else:
+            ctk.CTkLabel(self.gin_scroll, text="Ginormosia area ranks were not found in this save.", anchor="w").pack(
+                fill="x", padx=8, pady=8
+            )
 
     def save_name(self) -> None:
         if self.save is None or not getattr(self, "name_entry", None):
@@ -322,6 +353,23 @@ class EditorApp(ctk.CTk):
             messagebox.showerror("FL-i Save Editor", str(e))
             return
         messagebox.showinfo("FL-i Save Editor", "Life levels written.")
+
+    def save_areas(self) -> None:
+        if self.save is None:
+            return
+        try:
+            for area_id, now_entry in self.area_now.items():
+                self.save.set_area(
+                    area_id,
+                    int(now_entry.get()),
+                    int(self.area_release[area_id].get()),
+                    int(self.area_points[area_id].get()),
+                )
+            self.save.save(reason="ginormosia")
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            return
+        messagebox.showinfo("FL-i Save Editor", "Ginormosia areas written.")
 
     def open_save(self) -> None:
         name = filedialog.askopenfilename(

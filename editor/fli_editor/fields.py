@@ -5,6 +5,24 @@ from __future__ import annotations
 import struct
 
 LIFE_IDS = tuple(f"life{i:04d}" for i in range(15))
+AREA_IDS = tuple(f"map200000_area{i:03d}" for i in range(1, 16))
+AREA_NAMES = {
+    "map200000_area001": "West Dryridge Desert",
+    "map200000_area002": "East Dryridge Desert",
+    "map200000_area003": "Viridia Plateau",
+    "map200000_area004": "East Greatgut Plains",
+    "map200000_area005": "West Greatgut Plains",
+    "map200000_area006": "South Greatgut Plains",
+    "map200000_area007": "Pettlewing Woods",
+    "map200000_area008": "Shroomhaven",
+    "map200000_area009": "Wingtip Valley",
+    "map200000_area010": "Moltana Wastes",
+    "map200000_area011": "Scorchrock Mountain",
+    "map200000_area012": "Crickneck Canyon",
+    "map200000_area013": "Drakeseye Valley",
+    "map200000_area014": "Drakesnout Range",
+    "map200000_area015": "Fangshore Isles",
+}
 LIFE_NAMES = {
     "life0000": "Brand New",
     "life0001": "Paladin",
@@ -116,6 +134,48 @@ def find_life_rank_map(gvas: bytes) -> dict[str, tuple[int, int]]:
             out[name] = (i, rank)
             i += 9
         if ok and len(out) == 15:
+            return out
+        start = at + 1
+
+def find_area_status(gvas: bytes) -> dict[str, tuple[int, int, int, int]]:
+    """Map area id -> (offset of nowAreaRank, current rank, unlocked rank, area points).
+
+    HugeMapAreaStatusP is u8 nowAreaRank, u8 releaseAreaRank, u32 AreaPoint.
+    Full SaveData parse stops before m_HugeMapStatusP, so this walks the one
+    Map<Name, HugeMapAreaStatusP> whose keys are map200000_area001..015.
+    """
+    first = AREA_IDS[0].encode("ascii") + b"\x00"
+    start = 0
+    while True:
+        at = gvas.find(first, start)
+        if at < 0:
+            raise ValueError("ginormosia area map not found")
+        if at < 8:
+            start = at + 1
+            continue
+        ln = struct.unpack_from("<i", gvas, at - 4)[0]
+        count = struct.unpack_from("<I", gvas, at - 8)[0]
+        if ln != len(first) or count != len(AREA_IDS):
+            start = at + 1
+            continue
+        i = at - 4
+        out: dict[str, tuple[int, int, int, int]] = {}
+        ok = True
+        for expect in AREA_IDS:
+            got = _read_ascii_name(gvas, i)
+            if got is None or got[0] != expect:
+                ok = False
+                break
+            _name, i = got
+            if i + 6 > len(gvas):
+                ok = False
+                break
+            now = gvas[i]
+            release = gvas[i + 1]
+            points = struct.unpack_from("<I", gvas, i + 2)[0]
+            out[expect] = (i, now, release, points)
+            i += 6
+        if ok and len(out) == len(AREA_IDS):
             return out
         start = at + 1
 
