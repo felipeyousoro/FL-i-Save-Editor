@@ -64,7 +64,7 @@ Checked with our parser and `fli_sav_pattern.txt` on the 204,928-byte file.
 
 Edits on this file patch scalars in the unpacked GVAS, then recompress. Do not rewrite the whole SaveData tree until inventory layout is updated. `set-stock` refuses until `m_InventoryStatus` parses.
 
-Checked again 2026-12-18: the workspace copy of the save is not present, so the `None` prefix at inventory was not re-dumped. The 2.2.0 pattern still starts `InventoryStatusDataP` with `Array<InventoryInfoConsume>`. The Inventory page is withheld until that parse is byte-exact on a real file.
+Checked again 2026-12-18: the workspace copy of the save is not present, so the `None` prefix at inventory was not re-dumped. The 2.2.0 pattern still starts `InventoryStatusDataP` with `Array<InventoryInfoConsume>`. The Inventory page is withheld until that parse is byte-exact on a real file. Adding an item to a pocket is withheld for the same reason: it needs a free slot in a parsed `inv*` array.
 
 ## Known field paths
 
