@@ -43,6 +43,8 @@ class EditorApp(ctk.CTk):
         self.name_entry: ctk.CTkEntry | None = None
         self.island_entry: ctk.CTkEntry | None = None
         self.play_entry: ctk.CTkEntry | None = None
+        self.play_hours: ctk.CTkEntry | None = None
+        self.play_mins: ctk.CTkEntry | None = None
         self.play_human: ctk.CTkLabel | None = None
         self.level_entries: dict[str, ctk.CTkEntry] = {}
         self.exp_entries: dict[str, ctk.CTkEntry] = {}
@@ -419,6 +421,8 @@ class EditorApp(ctk.CTk):
         self.name_entry = None
         self.island_entry = None
         self.play_entry = None
+        self.play_hours = None
+        self.play_mins = None
         self.play_human = None
         self.level_entries = {}
         self.exp_entries = {}
@@ -445,15 +449,44 @@ class EditorApp(ctk.CTk):
         except Exception:
             self.dosh_label.configure(text="Dosh: —")
 
+    def _held_lives(self) -> int:
+        if self.save is None:
+            return 0
+        return sum(1 for life_id, (_off, rank) in self.save._life_rank.items() if life_id != "life0000" and rank > 0)
+
+    def _top_life(self) -> dict | None:
+        if self.save is None:
+            return None
+        lives = sorted(self.save.lives(), key=lambda life: int(life["level"]), reverse=True)
+        return lives[0] if lives else None
+
+    def _play_seconds_from_fields(self) -> int:
+        if self.play_hours is None or self.play_mins is None:
+            if self.play_entry is not None:
+                return int(self.play_entry.get())
+            raise RuntimeError("no play time fields")
+        hours = int(self.play_hours.get() or 0)
+        mins = int(self.play_mins.get() or 0)
+        if hours < 0 or not 0 <= mins <= 59:
+            raise ValueError("play time hours must be 0+ and minutes 0..59")
+        return hours * 3600 + mins * 60
+
     def _fill_player(self) -> None:
         body = ctk.CTkFrame(self.player_scroll, fg_color="transparent")
         body.pack(fill="both", expand=True)
-        body.grid_columnconfigure(0, weight=65)
-        body.grid_columnconfigure(1, weight=35)
+        body.grid_columnconfigure(0, weight=40)
+        body.grid_columnconfigure(1, weight=60)
+        portrait = self._card(body)
+        portrait.grid(row=0, column=0, sticky="nsew", padx=(0, 8), pady=4)
         profile = self._card(body)
-        profile.grid(row=0, column=0, sticky="nsew", padx=(0, 8), pady=4)
-        summary = self._card(body)
-        summary.grid(row=0, column=1, sticky="nsew", padx=(8, 0), pady=4)
+        profile.grid(row=0, column=1, sticky="nsew", padx=(8, 0), pady=4)
+        top = self._top_life()
+        if top is not None:
+            ctk.CTkLabel(portrait, text="", image=self._ctk_icon(top["id"], 96)).pack(pady=(24, 8))
+            ctk.CTkLabel(portrait, text=top["name"], text_color=theme.TEXT, font=ctk.CTkFont(size=16, weight="bold")).pack()
+            self._muted(portrait, f"Lv. {top['level']}").pack(pady=(4, 24))
+        else:
+            self._muted(portrait, "No life data.", anchor="w").pack(fill="x", padx=16, pady=24)
         self._heading(profile, "Player").pack(anchor="w", padx=16, pady=(14, 8))
         try:
             name = self.save.character_name if self.save else None
@@ -462,60 +495,46 @@ class EditorApp(ctk.CTk):
         if name is not None:
             row = ctk.CTkFrame(profile, fg_color="transparent")
             row.pack(fill="x", padx=16, pady=8)
-            self._profile_label(row, "name", "Character Name")
+            self._profile_label(row, "name", "Name")
             self.name_entry = self._entry(row, width=220)
             self.name_entry.insert(0, name)
             self.name_entry.pack(side="left", fill="x", expand=True)
         if self.save is not None and self.save.play is not None:
             grow = ctk.CTkFrame(profile, fg_color="transparent")
             grow.pack(fill="x", padx=16, pady=8)
-            self._profile_label(grow, "gold", "Gold (Dosh)")
+            self._profile_label(grow, "gold", "Dosh")
             self.gold_entry = self._entry(grow, width=140)
             self.gold_entry.insert(0, str(self.save.money))
             self.gold_entry.pack(side="left")
             self._secondary(grow, "+10,000", lambda: self._bump_gold(10_000), width=80).pack(side="left", padx=(8, 0))
             self._secondary(grow, "+100,000", lambda: self._bump_gold(100_000), width=90).pack(side="left", padx=(6, 0))
             self._secondary(grow, "MAX", self._max_gold, width=60).pack(side="left", padx=(6, 0))
+            irow = ctk.CTkFrame(profile, fg_color="transparent")
+            irow.pack(fill="x", padx=16, pady=8)
+            self._profile_label(irow, "island", "Island")
+            self.island_entry = self._entry(irow, width=240)
+            self.island_entry.insert(0, self.save.island_name)
+            self.island_entry.pack(side="left", fill="x", expand=True)
             trow = ctk.CTkFrame(profile, fg_color="transparent")
-            trow.pack(fill="x", padx=16, pady=(8, 4))
-            self._profile_label(trow, "time", "Play Time")
-            self.play_entry = self._entry(trow, width=140)
-            self.play_entry.insert(0, str(self.save.play_time_seconds))
-            self.play_entry.pack(side="left")
-            self.play_human = self._muted(profile, format_play_time(self.save.play_time_seconds), anchor="w")
-            self.play_human.pack(fill="x", padx=(174, 16), pady=(0, 8))
-            self.play_entry.bind("<KeyRelease>", self._on_play_time_typed)
+            trow.pack(fill="x", padx=16, pady=8)
+            self._profile_label(trow, "time", "Play time")
+            seconds = self.save.play_time_seconds
+            hours, rem = divmod(seconds, 3600)
+            mins = rem // 60
+            self.play_hours = self._entry(trow, width=70)
+            self.play_hours.insert(0, str(hours))
+            self.play_hours.pack(side="left")
+            self._muted(trow, "h").pack(side="left", padx=6)
+            self.play_mins = self._entry(trow, width=70)
+            self.play_mins.insert(0, str(mins))
+            self.play_mins.pack(side="left")
+            self._muted(trow, "m").pack(side="left", padx=6)
+            held = ctk.CTkFrame(profile, fg_color="transparent")
+            held.pack(fill="x", padx=16, pady=(8, 4))
+            self._muted(held, f"Lives held: {self._held_lives()}", anchor="w").pack(fill="x")
         elif name is None:
             self._muted(profile, "Play data was not parsed.", anchor="w").pack(fill="x", padx=16, pady=12)
-        self._primary(profile, "Apply", self.apply_player, width=100).pack(anchor="e", padx=16, pady=(0, 14))
-        self._heading(summary, "Current Life Summary").pack(anchor="w", padx=16, pady=(14, 8))
-        grid = ctk.CTkFrame(summary, fg_color="transparent")
-        grid.pack(fill="x", padx=12, pady=4)
-        lives = []
-        if self.save is not None:
-            lives = [life for life in self.save.lives() if int(life["level"]) > 0]
-            lives.sort(key=lambda life: int(life["level"]), reverse=True)
-        if not lives:
-            self._muted(grid, "No active lives to summarize.", anchor="w").pack(fill="x", padx=4, pady=8)
-        else:
-            for i, life in enumerate(lives[:6]):
-                cell = ctk.CTkFrame(grid, fg_color=theme.INPUT, corner_radius=theme.RADIUS_SM)
-                cell.grid(row=i // 2, column=i % 2, sticky="ew", padx=4, pady=4)
-                ctk.CTkLabel(cell, text="", image=self._ctk_icon(life["id"], 24)).pack(side="left", padx=(8, 4), pady=8)
-                ctk.CTkLabel(cell, text=life["name"], text_color=theme.TEXT, anchor="w").pack(side="left")
-                ctk.CTkLabel(cell, text=f"Lv. {life['level']}", text_color=theme.MUTED).pack(side="right", padx=8)
-            grid.grid_columnconfigure(0, weight=1)
-            grid.grid_columnconfigure(1, weight=1)
-        island = "—"
-        if self.save is not None and self.save.play is not None:
-            try:
-                island = self.save.island_name or "—"
-            except Exception:
-                island = "—"
-        island_row = ctk.CTkFrame(summary, fg_color="transparent")
-        island_row.pack(fill="x", padx=16, pady=(8, 16))
-        ctk.CTkLabel(island_row, text="", image=self._ctk_icon("island", 22)).pack(side="left")
-        ctk.CTkLabel(island_row, text=f"Island: {island}", text_color=theme.TEXT, anchor="w").pack(side="left", padx=8)
+        self._primary(profile, "Apply", self.apply_player, width=100).pack(anchor="e", padx=16, pady=(8, 14))
 
     def _fill_lives(self) -> None:
         head = ctk.CTkFrame(self.lives_scroll, fg_color="transparent")
@@ -560,17 +579,6 @@ class EditorApp(ctk.CTk):
             self._primary(self.lives_scroll, "Apply", self.apply_lives, width=100).pack(pady=12)
 
     def _fill_ginormosia(self) -> None:
-        island_card = self._card(self.gin_scroll)
-        island_card.pack(fill="x", pady=8, padx=4)
-        if self.save is not None and self.save.play is not None:
-            row = ctk.CTkFrame(island_card, fg_color="transparent")
-            row.pack(fill="x", padx=16, pady=14)
-            self._profile_label(row, "island", "Island Name")
-            self.island_entry = self._entry(row, width=240)
-            self.island_entry.insert(0, self.save.island_name)
-            self.island_entry.pack(side="left", fill="x", expand=True)
-        else:
-            self._muted(island_card, "Island name was not parsed.", anchor="w").pack(fill="x", padx=16, pady=12)
         ahead = ctk.CTkFrame(self.gin_scroll, fg_color="transparent")
         ahead.pack(fill="x", pady=(12, 8), padx=4)
         self._muted(ahead, "", width=36).pack(side="left")
@@ -647,14 +655,6 @@ class EditorApp(ctk.CTk):
 
     def _on_play_time_typed(self, _event=None) -> None:
         self._mark_dirty()
-        if self.play_entry is None or self.play_human is None:
-            return
-        try:
-            seconds = int(self.play_entry.get())
-        except ValueError:
-            self.play_human.configure(text="Enter seconds")
-            return
-        self.play_human.configure(text=format_play_time(seconds))
 
     def _push_visible_fields(self) -> None:
         if self.save is None:
@@ -663,8 +663,8 @@ class EditorApp(ctk.CTk):
             self.save.character_name = self.name_entry.get()
         if self.gold_entry is not None:
             self.save.money = int(self.gold_entry.get())
-        if self.play_entry is not None:
-            self.save.play_time_seconds = int(self.play_entry.get())
+        if self.play_hours is not None or self.play_entry is not None:
+            self.save.play_time_seconds = self._play_seconds_from_fields()
         for life_id, entry in self.level_entries.items():
             self.save.set_life_level(life_id, int(entry.get()))
         for life_id, entry in self.exp_entries.items():
@@ -690,8 +690,10 @@ class EditorApp(ctk.CTk):
                 self.save.character_name = self.name_entry.get()
             if self.gold_entry is not None:
                 self.save.money = int(self.gold_entry.get())
-            if self.play_entry is not None:
-                self.save.play_time_seconds = int(self.play_entry.get())
+            if self.play_hours is not None or self.play_entry is not None:
+                self.save.play_time_seconds = self._play_seconds_from_fields()
+            if self.island_entry is not None:
+                self.save.island_name = self.island_entry.get()
         except Exception as e:
             messagebox.showerror("FL-i Save Editor", str(e))
             self._set_status(str(e))
@@ -721,8 +723,6 @@ class EditorApp(ctk.CTk):
         if self.save is None:
             return
         try:
-            if self.island_entry is not None:
-                self.save.island_name = self.island_entry.get()
             for area_id, now_entry in self.area_now.items():
                 self.save.set_area(
                     area_id,
