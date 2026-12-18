@@ -5,7 +5,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import container, pattern, safety
-from .fields import find_life_u16_map
+from .fields import LIFE_NAMES, find_life_u16_map
+
+U16_MAX = 0xFFFF
 
 S32_MAX = 2**31 - 1
 
@@ -146,3 +148,20 @@ class SaveFile:
         self.raw = packed
         self.dirty = False
         return self.path
+
+    def lives(self) -> list[dict]:
+        out = []
+        for life_id, (off, level) in self._life_lv.items():
+            out.append({"id": life_id, "name": LIFE_NAMES.get(life_id, life_id), "level": level, "offset": off})
+        return out
+
+    def set_life_level(self, life_id: str, level: int) -> None:
+        if life_id not in self._life_lv:
+            raise SaveFileError(f"unknown life id {life_id}")
+        level = int(level)
+        if not 0 <= level <= U16_MAX:
+            raise SaveFileError(f"level must be 0..{U16_MAX}")
+        off, _ = self._life_lv[life_id]
+        self.gvas = self.gvas[:off] + struct.pack("<H", level) + self.gvas[off + 2 :]
+        self._life_lv[life_id] = (off, level)
+        self.dirty = True

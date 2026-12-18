@@ -31,6 +31,16 @@ def cmd_info(args) -> int:
     print(f"class\t{sf.save_class}")
     return 0
 
+def cmd_set_level(args) -> int:
+    sf = SaveFile.load(_save_path(args))
+    sf.set_life_level(args.life, args.level)
+    if args.dry_run:
+        print(f"packed_bytes\t{len(sf.packed_bytes())}")
+        return 0
+    sf.save(out=Path(args.out) if args.out else None, reason="level")
+    print(f"set\t{args.life}\t{args.level}")
+    return 0
+
 def cmd_set_money(args) -> int:
     sf = SaveFile.load(_save_path(args))
     print(f"gold_before\t{sf.money}")
@@ -72,6 +82,11 @@ def main(argv: list[str] | None = None) -> int:
     p_money.add_argument("value", type=int)
     p_money.add_argument("--dry-run", action="store_true")
     p_money.add_argument("--out", help="write a copy instead of replacing the save")
+    p_lv = sub.add_parser("set-level", help="set one Life level")
+    p_lv.add_argument("life", help="life0000 .. life0014")
+    p_lv.add_argument("level", type=int)
+    p_lv.add_argument("--dry-run", action="store_true")
+    p_lv.add_argument("--out")
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
     if args.cmd == "info":
         return cmd_info(args)
@@ -79,4 +94,6 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_verify(args)
     if args.cmd == "set-money":
         return cmd_set_money(args)
+    if args.cmd == "set-level":
+        return cmd_set_level(args)
     return cmd_gui(args)

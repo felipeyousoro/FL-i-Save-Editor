@@ -49,15 +49,27 @@ class EditorApp(ctk.CTk):
         for w in self.fields.winfo_children():
             w.destroy()
         self.gold_entry = None
-        if self.save is None or self.save.play is None:
+        self.level_entries: dict[str, ctk.CTkEntry] = {}
+        if self.save is None:
             return
-        row = ctk.CTkFrame(self.fields)
-        row.pack(fill="x", pady=8)
-        ctk.CTkLabel(row, text="Gold (Dosh)").pack(side="left", padx=8)
-        self.gold_entry = ctk.CTkEntry(row, width=160)
-        self.gold_entry.insert(0, str(self.save.money))
-        self.gold_entry.pack(side="left")
-        ctk.CTkButton(row, text="Save", command=self.save_gold).pack(side="left", padx=8)
+        if self.save.play is not None:
+            row = ctk.CTkFrame(self.fields)
+            row.pack(fill="x", pady=8)
+            ctk.CTkLabel(row, text="Gold (Dosh)").pack(side="left", padx=8)
+            self.gold_entry = ctk.CTkEntry(row, width=160)
+            self.gold_entry.insert(0, str(self.save.money))
+            self.gold_entry.pack(side="left")
+            ctk.CTkButton(row, text="Save gold", command=self.save_gold).pack(side="left", padx=8)
+        for life in self.save.lives():
+            r = ctk.CTkFrame(self.fields)
+            r.pack(fill="x", pady=2)
+            ctk.CTkLabel(r, text=f"{life['name']} ({life['id']})", width=180, anchor="w").pack(side="left", padx=8)
+            e = ctk.CTkEntry(r, width=80)
+            e.insert(0, str(life["level"]))
+            e.pack(side="left")
+            self.level_entries[life["id"]] = e
+        if self.level_entries:
+            ctk.CTkButton(self.fields, text="Save levels", command=self.save_levels).pack(pady=8)
 
     def save_gold(self) -> None:
         if self.save is None or self.gold_entry is None:
@@ -69,6 +81,18 @@ class EditorApp(ctk.CTk):
             messagebox.showerror("FL-i Save Editor", str(e))
             return
         messagebox.showinfo("FL-i Save Editor", "Gold written. Keep the game closed until you load this save.")
+
+    def save_levels(self) -> None:
+        if self.save is None:
+            return
+        try:
+            for life_id, entry in self.level_entries.items():
+                self.save.set_life_level(life_id, int(entry.get()))
+            self.save.save(reason="level")
+        except Exception as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            return
+        messagebox.showinfo("FL-i Save Editor", "Life levels written.")
 
     def open_save(self) -> None:
         name = filedialog.askopenfilename(
