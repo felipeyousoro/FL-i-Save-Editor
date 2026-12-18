@@ -5,15 +5,24 @@ from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
 
-from . import container, steam
+from . import container, icons, steam
 from .savefile import SaveFile
 
 class EditorApp(ctk.CTk):
     def __init__(self) -> None:
         super().__init__()
         self.title("FL-i Save Editor")
-        self.geometry("720x640")
+        self.geometry("860x720")
+        self.minsize(720, 520)
         self.save: SaveFile | None = None
+        self._images: list[ctk.CTkImage] = []
+        self.gold_entry: ctk.CTkEntry | None = None
+        self.name_entry: ctk.CTkEntry | None = None
+        self.island_entry: ctk.CTkEntry | None = None
+        self.play_entry: ctk.CTkEntry | None = None
+        self.level_entries: dict[str, ctk.CTkEntry] = {}
+        self.exp_entries: dict[str, ctk.CTkEntry] = {}
+        self.rank_entries: dict[str, ctk.CTkEntry] = {}
 
         keys = ctk.CTkFrame(self)
         keys.pack(fill="x", padx=12, pady=(12, 0))
@@ -50,9 +59,45 @@ class EditorApp(ctk.CTk):
         self.class_label = ctk.CTkLabel(self, text="Class: —", anchor="w")
         self.class_label.pack(fill="x", padx=16)
 
-        self.fields = ctk.CTkFrame(self)
-        self.fields.pack(fill="both", expand=True, padx=12, pady=12)
-        self.gold_entry: ctk.CTkEntry | None = None
+        self.tabs = ctk.CTkTabview(self)
+        self.tabs.pack(fill="both", expand=True, padx=12, pady=12)
+        self.tabs.add("Player")
+        self.tabs.add("Lives")
+        self.tabs.add("Ginormosia")
+        self.player_scroll = ctk.CTkScrollableFrame(self.tabs.tab("Player"))
+        self.player_scroll.pack(fill="both", expand=True)
+        self.lives_scroll = ctk.CTkScrollableFrame(self.tabs.tab("Lives"))
+        self.lives_scroll.pack(fill="both", expand=True)
+        self.gin_scroll = ctk.CTkScrollableFrame(self.tabs.tab("Ginormosia"))
+        self.gin_scroll.pack(fill="both", expand=True)
+        self.fields = self.player_scroll
+        ctk.CTkLabel(self.player_scroll, text="Open a *gamedata*.bin to edit.", anchor="w").pack(fill="x", padx=8, pady=8)
+
+    def _ctk_icon(self, name: str) -> ctk.CTkImage:
+        img = icons.image(name)
+        cimg = ctk.CTkImage(light_image=img, dark_image=img, size=(28, 28))
+        self._images.append(cimg)
+        return cimg
+
+    def _clear(self, frame: ctk.CTkScrollableFrame) -> None:
+        for w in frame.winfo_children():
+            w.destroy()
+
+    def _icon_label(self, parent, name: str, text: str, width: int = 160) -> None:
+        wrap = ctk.CTkFrame(parent, fg_color="transparent")
+        wrap.pack(side="left", padx=(4, 8))
+        ctk.CTkLabel(wrap, text="", image=self._ctk_icon(name), width=28).pack(side="left")
+        ctk.CTkLabel(wrap, text=text, width=width, anchor="w").pack(side="left", padx=(8, 0))
+
+    def _field_row(self, parent, icon: str, label: str, value: str, button: str, command, width: int = 200):
+        row = ctk.CTkFrame(parent)
+        row.pack(fill="x", pady=6, padx=4)
+        self._icon_label(row, icon, label, width=140)
+        entry = ctk.CTkEntry(row, width=width)
+        entry.insert(0, value)
+        entry.pack(side="left")
+        ctk.CTkButton(row, text=button, command=command, width=120).pack(side="left", padx=8)
+        return entry
 
     def _typed_key(self) -> str | None:
         text = self.key_entry.get().strip()
@@ -138,50 +183,56 @@ class EditorApp(ctk.CTk):
         self.refresh_fields()
 
     def refresh_fields(self) -> None:
-        for w in self.fields.winfo_children():
-            w.destroy()
+        self._images.clear()
+        self._clear(self.player_scroll)
+        self._clear(self.lives_scroll)
+        self._clear(self.gin_scroll)
         self.gold_entry = None
-        self.level_entries: dict[str, ctk.CTkEntry] = {}
-        self.exp_entries: dict[str, ctk.CTkEntry] = {}
-        self.rank_entries: dict[str, ctk.CTkEntry] = {}
+        self.name_entry = None
+        self.island_entry = None
+        self.play_entry = None
+        self.level_entries = {}
+        self.exp_entries = {}
+        self.rank_entries = {}
         if self.save is None:
+            ctk.CTkLabel(self.player_scroll, text="Open a *gamedata*.bin to edit.", anchor="w").pack(fill="x", padx=8, pady=8)
             return
+
         try:
-            row_n = ctk.CTkFrame(self.fields)
-            row_n.pack(fill="x", pady=4)
-            ctk.CTkLabel(row_n, text="Name").pack(side="left", padx=8)
-            self.name_entry = ctk.CTkEntry(row_n, width=160)
-            self.name_entry.insert(0, self.save.character_name)
-            self.name_entry.pack(side="left")
-            ctk.CTkButton(row_n, text="Save name", command=self.save_name).pack(side="left", padx=8)
+            name = self.save.character_name
         except Exception:
-            self.name_entry = None
+            name = None
+        if name is not None:
+            self.name_entry = self._field_row(
+                self.player_scroll, "name", "Name", name, "Save name", self.save_name
+            )
         if self.save.play is not None:
-            row = ctk.CTkFrame(self.fields)
-            row.pack(fill="x", pady=8)
-            ctk.CTkLabel(row, text="Gold (Dosh)").pack(side="left", padx=8)
-            self.gold_entry = ctk.CTkEntry(row, width=160)
-            self.gold_entry.insert(0, str(self.save.money))
-            self.gold_entry.pack(side="left")
-            ctk.CTkButton(row, text="Save gold", command=self.save_gold).pack(side="left", padx=8)
-            row_i = ctk.CTkFrame(self.fields)
-            row_i.pack(fill="x", pady=4)
-            ctk.CTkLabel(row_i, text="Island").pack(side="left", padx=8)
-            self.island_entry = ctk.CTkEntry(row_i, width=160)
-            self.island_entry.insert(0, self.save.island_name)
-            self.island_entry.pack(side="left")
-            ctk.CTkButton(row_i, text="Save island", command=self.save_island).pack(side="left", padx=8)
-            row_p = ctk.CTkFrame(self.fields)
-            row_p.pack(fill="x", pady=4)
-            ctk.CTkLabel(row_p, text="Play time (s)").pack(side="left", padx=8)
-            self.play_entry = ctk.CTkEntry(row_p, width=160)
-            self.play_entry.insert(0, str(self.save.play_time_seconds))
-            self.play_entry.pack(side="left")
-            ctk.CTkButton(row_p, text="Save time", command=self.save_play_time).pack(side="left", padx=8)
+            self.gold_entry = self._field_row(
+                self.player_scroll, "gold", "Gold (Dosh)", str(self.save.money), "Save gold", self.save_gold
+            )
+            self.play_entry = self._field_row(
+                self.player_scroll,
+                "time",
+                "Play time (seconds)",
+                str(self.save.play_time_seconds),
+                "Save time",
+                self.save_play_time,
+            )
+        else:
+            ctk.CTkLabel(self.player_scroll, text="Play data was not parsed.", anchor="w").pack(fill="x", padx=8, pady=8)
+
+        head = ctk.CTkFrame(self.lives_scroll)
+        head.pack(fill="x", pady=(4, 8), padx=4)
+        ctk.CTkLabel(head, text="", width=36).pack(side="left")
+        ctk.CTkLabel(head, text="Life", width=160, anchor="w").pack(side="left", padx=8)
+        ctk.CTkLabel(head, text="Level", width=80, anchor="w").pack(side="left")
+        ctk.CTkLabel(head, text="EXP", width=100, anchor="w").pack(side="left", padx=4)
+        ctk.CTkLabel(head, text="Rank", width=60, anchor="w").pack(side="left", padx=4)
         for life in self.save.lives():
-            r = ctk.CTkFrame(self.fields)
-            r.pack(fill="x", pady=2)
-            ctk.CTkLabel(r, text=f"{life['name']} ({life['id']})", width=180, anchor="w").pack(side="left", padx=8)
+            r = ctk.CTkFrame(self.lives_scroll)
+            r.pack(fill="x", pady=2, padx=4)
+            ctk.CTkLabel(r, text="", image=self._ctk_icon(life["id"]), width=36).pack(side="left")
+            ctk.CTkLabel(r, text=life["name"], width=160, anchor="w").pack(side="left", padx=8)
             e = ctk.CTkEntry(r, width=80)
             e.insert(0, str(life["level"]))
             e.pack(side="left")
@@ -197,7 +248,20 @@ class EditorApp(ctk.CTk):
             rr.pack(side="left", padx=4)
             self.rank_entries[life["id"]] = rr
         if self.level_entries:
-            ctk.CTkButton(self.fields, text="Save levels", command=self.save_levels).pack(pady=8)
+            ctk.CTkButton(self.lives_scroll, text="Save lives", command=self.save_levels).pack(pady=12)
+
+        if self.save.play is not None:
+            self.island_entry = self._field_row(
+                self.gin_scroll, "island", "Island name", self.save.island_name, "Save island", self.save_island
+            )
+            ctk.CTkLabel(
+                self.gin_scroll,
+                text="Island name is the only Ginormosia / world field mapped so far.",
+                anchor="w",
+                wraplength=640,
+            ).pack(fill="x", padx=8, pady=8)
+        else:
+            ctk.CTkLabel(self.gin_scroll, text="No world fields parsed.", anchor="w").pack(fill="x", padx=8, pady=8)
 
     def save_name(self) -> None:
         if self.save is None or not getattr(self, "name_entry", None):

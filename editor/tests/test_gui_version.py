@@ -12,5 +12,10 @@ def test_labels_exist():
         assert app.key_entry is not None
         assert app.game_entry is not None
         assert hasattr(app, "extract_key")
+        assert app.tabs.get() in {"Player", "Lives", "Ginormosia"}
+        app.tabs.set("Lives")
+        app.tabs.set("Ginormosia")
+        app.tabs.set("Player")
+        assert app.lives_scroll is not None
     finally:
         app.destroy()

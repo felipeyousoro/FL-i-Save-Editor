@@ -1,0 +1,112 @@
+"""Small PIL glyphs for the editor. Not game assets."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+from PIL import Image, ImageDraw
+
+SIZE = 32
+
+LIFE_STYLE: dict[str, tuple[str, str]] = {
+    "life0000": ("#64748b", "spark"),
+    "life0001": ("#2563eb", "shield"),
+    "life0002": ("#dc2626", "sword"),
+    "life0003": ("#16a34a", "bow"),
+    "life0004": ("#7c3aed", "star"),
+    "life0005": ("#a16207", "pick"),
+    "life0006": ("#15803d", "axe"),
+    "life0007": ("#0284c7", "fish"),
+    "life0008": ("#65a30d", "plant"),
+    "life0009": ("#ea580c", "pot"),
+    "life0010": ("#78716c", "hammer"),
+    "life0011": ("#b45309", "saw"),
+    "life0012": ("#db2777", "thread"),
+    "life0013": ("#059669", "flask"),
+    "life0014": ("#c026d3", "palette"),
+}
+
+def _canvas(fill: str) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    im = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, SIZE - 1, SIZE - 1), radius=8, fill=fill)
+    return im, d
+
+def _glyph(d: ImageDraw.ImageDraw, kind: str, ink: str = "#f8fafc") -> None:
+    if kind == "spark":
+        d.polygon([(16, 4), (19, 13), (28, 16), (19, 19), (16, 28), (13, 19), (4, 16), (13, 13)], fill=ink)
+    elif kind == "shield":
+        d.polygon([(16, 4), (26, 8), (24, 20), (16, 28), (8, 20), (6, 8)], fill=ink)
+    elif kind == "sword":
+        d.polygon([(22, 4), (28, 10), (14, 24), (8, 24), (8, 18)], fill=ink)
+        d.rectangle((6, 22, 12, 28), fill=ink)
+    elif kind == "bow":
+        d.arc((6, 4, 26, 28), 200, 340, fill=ink, width=3)
+        d.line((16, 5, 16, 27), fill=ink, width=2)
+    elif kind == "star":
+        d.polygon([(16, 5), (19, 13), (28, 13), (21, 18), (24, 27), (16, 21), (8, 27), (11, 18), (4, 13), (13, 13)], fill=ink)
+    elif kind == "pick":
+        d.polygon([(6, 8), (26, 8), (22, 14), (18, 14), (18, 28), (14, 28), (14, 14), (10, 14)], fill=ink)
+    elif kind == "axe":
+        d.polygon([(20, 4), (28, 12), (22, 18), (16, 10)], fill=ink)
+        d.line((16, 10, 8, 28), fill=ink, width=3)
+    elif kind == "fish":
+        d.polygon([(4, 16), (12, 8), (24, 12), (24, 20), (12, 24)], fill=ink)
+        d.polygon([(24, 12), (30, 8), (30, 24), (24, 20)], fill=ink)
+    elif kind == "plant":
+        d.ellipse((10, 4, 22, 18), fill=ink)
+        d.rectangle((14, 16, 18, 28), fill=ink)
+    elif kind == "pot":
+        d.ellipse((6, 10, 26, 28), fill=ink)
+        d.rectangle((10, 6, 22, 12), fill=ink)
+    elif kind == "hammer":
+        d.rectangle((8, 6, 26, 14), fill=ink)
+        d.rectangle((14, 14, 18, 28), fill=ink)
+    elif kind == "saw":
+        d.polygon([(6, 24), (8, 8), (26, 20), (22, 24)], fill=ink)
+        d.line((8, 10, 24, 22), fill="#1c1917", width=1)
+    elif kind == "thread":
+        d.ellipse((8, 6, 24, 22), outline=ink, width=3)
+        d.line((16, 22, 16, 28), fill=ink, width=2)
+    elif kind == "flask":
+        d.polygon([(12, 4), (20, 4), (20, 12), (26, 26), (6, 26), (12, 12)], fill=ink)
+    elif kind == "palette":
+        d.ellipse((4, 6, 28, 28), fill=ink)
+        d.ellipse((10, 12, 16, 18), fill="#1c1917")
+    elif kind == "person":
+        d.ellipse((10, 4, 22, 16), fill=ink)
+        d.pieslice((6, 16, 26, 36), 200, 340, fill=ink)
+    elif kind == "coin":
+        d.ellipse((4, 4, 28, 28), fill=ink)
+        d.ellipse((10, 10, 22, 22), outline="#a16207", width=2)
+    elif kind == "island":
+        d.ellipse((4, 14, 28, 28), fill=ink)
+        d.polygon([(16, 6), (22, 16), (10, 16)], fill="#bbf7d0")
+    elif kind == "clock":
+        d.ellipse((4, 4, 28, 28), fill=ink)
+        d.line((16, 16, 16, 8), fill="#0f172a", width=2)
+        d.line((16, 16, 22, 18), fill="#0f172a", width=2)
+    elif kind == "key":
+        d.ellipse((6, 6, 18, 18), outline=ink, width=3)
+        d.rectangle((16, 10, 28, 14), fill=ink)
+    else:
+        d.ellipse((8, 8, 24, 24), fill=ink)
+
+@lru_cache(maxsize=64)
+def image(name: str) -> Image.Image:
+    if name.startswith("life"):
+        fill, kind = LIFE_STYLE.get(name, ("#475569", "spark"))
+        im, d = _canvas(fill)
+        _glyph(d, kind)
+        return im
+    table = {
+        "name": ("#334155", "person"),
+        "gold": ("#ca8a04", "coin"),
+        "island": ("#0f766e", "island"),
+        "time": ("#1d4ed8", "clock"),
+        "key": ("#57534e", "key"),
+    }
+    fill, kind = table.get(name, ("#475569", "spark"))
+    im, d = _canvas(fill)
+    _glyph(d, kind)
+    return im

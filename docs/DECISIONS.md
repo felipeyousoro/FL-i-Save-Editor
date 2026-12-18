@@ -4,6 +4,7 @@
 |---|---|---|
 | Live edit | Not built | User rule: game closed, binary only. |
 | GUI | customtkinter | Native Python window. |
+| GUI chrome | Tabs Player / Lives / Ginormosia, CTkScrollableFrame, PIL glyphs | Lives overflowed a packed frame with no scrollbar. Icons are drawn, not ripped from the game. |
 | First GUI screen | Read-only, show save-file version | `SaveGameVersion` plus engine version before any edit control. |
 | Python | 3.15.2 already on PATH | This PC already runs 3.15.2. Do not install another interpreter. |
 | Crypto | pycryptodome | AES-256-ECB + PKCS#7. |
