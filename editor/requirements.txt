@@ -1,0 +1,4 @@
+pycryptodome>=3.20
+pytest>=8
+customtkinter>=5.2
+pyinstaller>=6.0

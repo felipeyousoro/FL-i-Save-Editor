@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fli-save-editor"
+version = "0.1.0"
+description = "Offline Fantasy Life i save editor"
+requires-python = ">=3.15"
+readme = "README.md"
+dependencies = [
+    "pycryptodome>=3.20",
+    "customtkinter>=5.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyinstaller>=6.0"]
+
+[project.scripts]
+fli-editor = "fli_editor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["editor"]
+
+[tool.pytest.ini_options]
+testpaths = ["editor/tests"]
+pythonpath = ["editor"]
