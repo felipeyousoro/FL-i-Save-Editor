@@ -1,10 +1,13 @@
-"""Small PIL glyphs for the editor. Not game assets."""
+"""Editor icons: optional PNGs under assets/icons, then drawn glyphs."""
 
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 
 from PIL import Image, ImageDraw
+
+from . import paths
 
 SIZE = 32
 
@@ -25,6 +28,41 @@ LIFE_STYLE: dict[str, tuple[str, str]] = {
     "life0013": ("#059669", "flask"),
     "life0014": ("#c026d3", "palette"),
 }
+
+ICON_FILES: dict[str, str] = {
+    "life0000": "brand_new.png",
+    "life0001": "paladin.png",
+    "life0002": "mercenary.png",
+    "life0003": "hunter.png",
+    "life0004": "magician.png",
+    "life0005": "miner.png",
+    "life0006": "woodcutter.png",
+    "life0007": "angler.png",
+    "life0008": "farmer.png",
+    "life0009": "cook.png",
+    "life0010": "blacksmith.png",
+    "life0011": "carpenter.png",
+    "life0012": "tailor.png",
+    "life0013": "alchemist.png",
+    "life0014": "artist.png",
+    "name": "player.png",
+    "gold": "dosh.png",
+    "time": "playtime.png",
+    "island": "island.png",
+    "area": "area.png",
+    "key": "key.png",
+    "folder": "folder.png",
+    "steam": "steam.png",
+    "gear": "gear.png",
+    "backup": "backup.png",
+}
+
+def icons_dir() -> Path:
+    for root in paths._roots():
+        candidate = root / "assets" / "icons"
+        if candidate.is_dir():
+            return candidate
+    return paths._roots()[-1] / "assets" / "icons"
 
 def _canvas(fill: str) -> tuple[Image.Image, ImageDraw.ImageDraw]:
     im = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
@@ -92,11 +130,25 @@ def _glyph(d: ImageDraw.ImageDraw, kind: str, ink: str = "#f8fafc") -> None:
     elif kind == "key":
         d.ellipse((6, 6, 18, 18), outline=ink, width=3)
         d.rectangle((16, 10, 28, 14), fill=ink)
+    elif kind == "folder":
+        d.rectangle((4, 10, 28, 26), fill=ink)
+        d.polygon([(4, 10), (12, 10), (14, 6), (22, 6), (22, 10)], fill=ink)
+    elif kind == "steam":
+        d.ellipse((4, 4, 28, 28), fill=ink)
+        d.ellipse((10, 10, 22, 22), fill="#1e3a8a")
+    elif kind == "gear":
+        d.ellipse((8, 8, 24, 24), outline=ink, width=3)
+        d.rectangle((14, 4, 18, 28), fill=ink)
+        d.rectangle((4, 14, 28, 18), fill=ink)
+    elif kind == "backup":
+        d.rectangle((8, 6, 24, 26), fill=ink)
+        d.rectangle((12, 4, 20, 8), fill=ink)
+        d.line((12, 14, 20, 14), fill="#1c1917", width=2)
+        d.line((12, 18, 20, 18), fill="#1c1917", width=2)
     else:
         d.ellipse((8, 8, 24, 24), fill=ink)
 
-@lru_cache(maxsize=64)
-def image(name: str) -> Image.Image:
+def glyph_image(name: str) -> Image.Image:
     if name.startswith("life"):
         fill, kind = LIFE_STYLE.get(name, ("#475569", "spark"))
         im, d = _canvas(fill)
@@ -109,8 +161,29 @@ def image(name: str) -> Image.Image:
         "area": ("#b45309", "pin"),
         "time": ("#1d4ed8", "clock"),
         "key": ("#57534e", "key"),
+        "folder": ("#2563eb", "folder"),
+        "steam": ("#1d4ed8", "steam"),
+        "gear": ("#64748b", "gear"),
+        "backup": ("#334155", "backup"),
     }
     fill, kind = table.get(name, ("#475569", "spark"))
     im, d = _canvas(fill)
     _glyph(d, kind)
     return im
+
+def _load_png(path: Path) -> Image.Image | None:
+    try:
+        im = Image.open(path).convert("RGBA")
+    except OSError:
+        return None
+    if im.size != (SIZE, SIZE):
+        im = im.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+    return im
+
+@lru_cache(maxsize=64)
+def image(name: str) -> Image.Image:
+    filename = ICON_FILES.get(name, f"{name}.png")
+    png = _load_png(icons_dir() / filename)
+    if png is not None:
+        return png
+    return glyph_image(name)
