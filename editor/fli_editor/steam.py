@@ -15,6 +15,20 @@ _COMMON_STEAM = (r"Program Files (x86)\Steam", r"Program Files\Steam", r"Steam",
 _COMMON_LIBS = (r"SteamLibrary", r"Steam", r"Games\SteamLibrary", r"Games\Steam")
 STEAMID64_BASE = 76561197960265728
 
+def is_gamedata_save(path: Path) -> bool:
+    """Steam writes <id>-00-gamedata.bin; copies may be *-gamedata*.bin."""
+    name = path.name.lower()
+    return name.endswith(".bin") and "gamedata" in name
+
+def iter_gamedata_saves(folder: Path):
+    try:
+        files = folder.iterdir()
+    except OSError:
+        return
+    for f in files:
+        if f.is_file() and is_gamedata_save(f):
+            yield f
+
 def parse_vdf(text: str) -> dict:
     text = re.sub(r"//[^\n]*", "", text)
     root: dict = {}
@@ -185,11 +199,7 @@ def _saves_under_userdata(ud: Path, users: dict[str, tuple[str | None, bool]] | 
         if not remote.is_dir():
             continue
         persona, recent = users.get(acct.name, (None, False))
-        try:
-            files = list(remote.glob("*gamedata.bin"))
-        except OSError:
-            continue
-        for f in files:
+        for f in iter_gamedata_saves(remote):
             try:
                 mtime = f.stat().st_mtime
             except OSError:
@@ -214,11 +224,7 @@ def find_saves() -> list[SaveLocation]:
     if local:
         d = Path(local) / "Game" / "Saved" / "SaveGames"
         if d.is_dir():
-            try:
-                bins = list(d.glob("*.bin"))
-            except OSError:
-                bins = []
-            for f in bins:
+            for f in iter_gamedata_saves(d):
                 try:
                     mtime = f.stat().st_mtime
                 except OSError:
