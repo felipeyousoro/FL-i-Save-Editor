@@ -1,0 +1,23 @@
+# Step-by-step plan
+
+Each phase ends with one Conventional Commit.
+
+| Phase | Work | Commit |
+|---|---|---|
+| 0 | Docs, agent rules, gitignore | `docs: add rebuild plan and agent rules` |
+| 1 | Package skeleton, requirements | `chore: scaffold the editor package` |
+| 2 | AES/zlib container, key from game exe | `feat: unpack and repack gamedata.bin` |
+| 3 | Native SaveData parse and reserialize | `feat: parse and reserialize the save body` |
+| 4 | GUI opens a save and shows version | `feat: show the save file version` |
+| 5 | Game-closed write guard and backups | `feat: guard closed-game saves before writing` |
+| 6 | Dosh only | `feat: edit gold on a closed save` |
+| 7 | Life level only | `feat: edit life level` |
+| 8 | Windows exe on GitHub Actions | `ci: build the Windows exe` |
+| 9 | Life exp | `feat: edit life exp` |
+| 10 | Life rank | `feat: edit life rank` |
+| 11 | Character name | `feat: edit character name` |
+| 12 | Island name | `feat: edit island name` |
+| 13 | Play time | `feat: edit play time` |
+| 14 | Stack counts | `feat: edit item stack counts` |
+
+Later offline work (still one commit each): add-item, skill-board flags, appearance numbers, map-event phases, collection flags. Live editing is not a phase.

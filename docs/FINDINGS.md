@@ -1,0 +1,61 @@
+# Findings
+
+Verified facts. Update this file when a check lands.
+
+This project is a closed-game binary editor. It does not live-edit a running process.
+
+Schema is not vendored in git. Load it from gitignored `reference/pattern/` when present.
+
+## Sample save (local, not in git)
+
+| Fact | Value |
+|---|---|
+| Workspace file | `002DAE74-00-gamedata - Copy.bin` |
+| Size | 204,928 bytes |
+| First bytes | ciphertext (no plaintext magic) |
+| Earlier published sample of the same name | 153,360 bytes (October 2026) |
+
+This file is larger than their published sample. Field layout must be proved on **this** file before edits.
+
+## Container
+
+```
+gamedata.bin = AES-256-ECB( PKCS#7( u32 gvas_size | zlib(gvas) | footer ) )
+footer (34 bytes) = u32 1 | MD5(u32 gvas_size + zlib stream) | 14 x 0x00
+zlib: level 6, memLevel 8, wbits 15
+```
+
+- No `L5SV` header, no XOR layer, no Oodle.
+- File size is a multiple of 16.
+- The 32-byte key is a 32-character ASCII string stored as UTF-16LE in `NFL1-Win64-Shipping.exe`. Scan candidates, keep the one that decrypts the first block to a size prefix plus a zlib header and then fully unpacks.
+
+## GVAS body
+
+- Header: `GVAS`, SaveGameVersion 3 on their October 2026 sample (UE4 522, UE5 1012, engine 5.4.4). Do not assume this file is version 3 until parsed.
+- Class: `/Script/DP1Project.SaveData`
+- After the class name: native field-by-field serialization, not tagged properties.
+- Uncompressed body on their sample: about 8.1 MB.
+
+## Game / save locations
+
+- Steam app id `2993780`
+- Shipping exe: `Game\Binaries\Win64\NFL1-Win64-Shipping.exe`
+- Steam save: `userdata\<account>\2993780\remote\*gamedata.bin`
+- Direct-launch save: `%LOCALAPPDATA%\Game\Saved\SaveGames` (if the exe is started by hand)
+
+## Known field paths
+
+| What | Path |
+|---|---|
+| Dosh | `saveData.m_PlayData.Money` (s32) |
+| Character name | `m_CharaStatus.m_stAvatarP[0].m_name` |
+| Island name | `m_PlayData.islandName` |
+| Play time | `m_PlayData.playTime` (u32 seconds) |
+| Life level | `m_stAvatarP[0].m_lv` Map Name→u16, ids `life0000`–`life0014` |
+| Life exp | `m_stAvatarP[0].m_exp` Map Name→u32 |
+| License rank | `m_stAvatarP[0].m_lifeStatus[].licenseRank` |
+| Stacks | `m_InventoryStatus.inv*` `stockNum` u16 |
+
+## Out of scope here
+
+Live edit, UE4SS, skipping EAC, live map. Writes stay file-based with the game closed.

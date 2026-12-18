@@ -1,0 +1,31 @@
+# FL-i Save Editor
+
+Offline save editor for **Fantasy Life i: The Girl Who Steals Time** (Steam app 2993780).
+
+The game must be closed. This project does not live-edit a running process.
+
+## Requirements
+
+- Python 3.15 on PATH (this repo does not install another interpreter)
+- A Steam install of the game (the editor reads the save key from `NFL1-Win64-Shipping.exe`)
+- A `*gamedata.bin` save
+
+```
+python -m pip install -r editor/requirements.txt
+```
+
+Schema for the native save body: clone the save pattern into gitignored `reference/pattern/` so `fli_sav_pattern.txt` is present. That file is not shipped in this repo.
+
+## Run
+
+```
+python -m fli_editor
+python -m fli_editor info --save path\to\gamedata.bin
+python -m fli_editor verify --save path\to\gamedata.bin
+```
+
+Environment: `FLI_SAVE`, `FLI_GAME_DIR`, `FLI_STEAM_DIR`, `FLI_PATTERN`.
+
+Every write makes a SHA-256 backup under `%LOCALAPPDATA%\FLiSaveEditor\backups\` and refuses if the game is running.
+
+Do not commit save files or keys.

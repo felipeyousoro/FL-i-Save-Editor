@@ -1,0 +1,23 @@
+# Game saves and keys never leave this machine
+*.bin
+*.hex
+*.usmap
+*.sav
+
+# Local schema and keys (not our source)
+reference/
+local/
+
+# Python / build
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+*.pyc
+build/
+dist/
+*.egg-info/
+*.spec
+
+# Editor backups
+backups/
