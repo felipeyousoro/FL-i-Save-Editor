@@ -1,0 +1,31 @@
+name: Windows exe
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+      - name: Install
+        run: python -m pip install -r editor/requirements.txt
+      - name: Test
+        run: python -m pytest -q editor/tests
+      - name: PyInstaller
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name FLiSaveEditor --paths editor --hidden-import customtkinter --hidden-import Crypto --collect-all customtkinter editor/launcher.py
+      - name: Leak check
+        run: |
+          python -c "from pathlib import Path; root=Path('dist/FLiSaveEditor'); bad=[p for p in root.rglob('*') if p.suffix.lower() in {'.bin','.hex','.usmap'}];
+          raise SystemExit(f'leaked {bad}') if bad else print('leak check ok')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FLiSaveEditor-win64
+          path: dist/FLiSaveEditor

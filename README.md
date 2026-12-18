@@ -29,3 +29,5 @@ Environment: `FLI_SAVE`, `FLI_GAME_DIR`, `FLI_STEAM_DIR`, `FLI_PATTERN`.
 Every write makes a SHA-256 backup under `%LOCALAPPDATA%\FLiSaveEditor\backups\` and refuses if the game is running.
 
 Do not commit save files or keys.
+
+Windows exe: GitHub Actions workflow `.github/workflows/windows-exe.yml` (Python 3.15, PyInstaller onedir). It must not contain `*.bin`, `*.hex`, or `*.usmap`.
