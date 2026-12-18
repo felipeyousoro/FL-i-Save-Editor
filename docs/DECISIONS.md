@@ -4,7 +4,9 @@
 |---|---|---|
 | Live edit | Not built | User rule: game closed, binary only. |
 | GUI | customtkinter | Native Python window. |
-| GUI chrome | Tabs Player / Lives / Ginormosia, CTkScrollableFrame, PIL glyphs | Lives overflowed a packed frame with no scrollbar. Icons are drawn, not ripped from the game. |
+| GUI chrome | Navy-slate CustomTkinter shell, gold tab underline, collapsible AES/exe card | Match the desktop mock without touching parse or write paths. Version pills still read `SaveGameVersion` from the file. |
+| Editor icons | `assets/icons/*.png` then drawn PIL glyphs | Drop in ripped life/stat PNGs locally; missing files must not crash. Game art stays out of git. |
+| Save & launch | `steam://rungameid/2993780` after apply | Direct shipping-exe start writes a different save folder. Agent rules forbid EAC launch changes. |
 | Ginormosia ranks | Scan `map200000_area001`–`015`, patch the 6-byte area record in place | `m_HugeMapStatusP` sits after the inventory parse failure. |
 | First GUI screen | Read-only, show save-file version | `SaveGameVersion` plus engine version before any edit control. |
 | Python | 3.15.2 already on PATH | This PC already runs 3.15.2. Do not install another interpreter. |
