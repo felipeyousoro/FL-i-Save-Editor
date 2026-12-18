@@ -41,6 +41,7 @@ class TabHost:
             line.pack(fill="x", pady=(4, 0))
             self._buttons[name] = btn
             self._underlines[name] = line
+        self.bar.pack(fill="x")
         self.pages = {
             name: ctk.CTkFrame(parent, fg_color="transparent")
             for name in TAB_NAMES
@@ -250,7 +251,6 @@ class EditorApp(ctk.CTk):
         host.grid_rowconfigure(1, weight=1)
         host.grid_columnconfigure(0, weight=1)
         self.tabs = TabHost(host, self._on_tab)
-        self.tabs.bar.pack(fill="x")
         self.tabs._buttons["Lives"].configure(image=self._ctk_icon("life0003", 16, keep=True), compound="left")
         self.tabs._buttons["Player"].configure(image=self._ctk_icon("name", 16, keep=True), compound="left")
         self.tabs._buttons["Ginormosia"].configure(image=self._ctk_icon("island", 16, keep=True), compound="left")
