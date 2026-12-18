@@ -7,6 +7,7 @@ from tkinter import filedialog, messagebox
 import customtkinter as ctk
 
 from . import __version__, container, icons, paths, safety, steam, theme
+from .fields import LIFE_GROUPS
 from .savefile import S32_MAX, SaveFile
 
 TAB_NAMES = ("Player", "Lives", "Ginormosia", "Backups")
@@ -49,6 +50,8 @@ class EditorApp(ctk.CTk):
         self.level_entries: dict[str, ctk.CTkEntry] = {}
         self.exp_entries: dict[str, ctk.CTkEntry] = {}
         self.rank_entries: dict[str, ctk.CTkEntry] = {}
+        self._selected_life: str | None = None
+        self._life_edits: dict[str, tuple[int, int, int]] = {}
         self.area_now: dict[str, ctk.CTkEntry] = {}
         self.area_release: dict[str, ctk.CTkEntry] = {}
         self.area_points: dict[str, ctk.CTkEntry] = {}
@@ -427,6 +430,7 @@ class EditorApp(ctk.CTk):
         self.level_entries = {}
         self.exp_entries = {}
         self.rank_entries = {}
+        self._life_edits = {}
         self.area_now = {}
         self.area_release = {}
         self.area_points = {}
@@ -536,47 +540,104 @@ class EditorApp(ctk.CTk):
             self._muted(profile, "Play data was not parsed.", anchor="w").pack(fill="x", padx=16, pady=12)
         self._primary(profile, "Apply", self.apply_player, width=100).pack(anchor="e", padx=16, pady=(8, 14))
 
-    def _fill_lives(self) -> None:
-        head = ctk.CTkFrame(self.lives_scroll, fg_color="transparent")
-        head.pack(fill="x", pady=(4, 8), padx=4)
-        self._muted(head, "", width=36).pack(side="left")
-        self._muted(head, "Life", width=160, anchor="w").pack(side="left", padx=8)
-        lvl = ctk.CTkFrame(head, fg_color="transparent")
-        lvl.pack(side="left")
-        ctk.CTkLabel(lvl, text="", image=self._ctk_icon("level", 16), width=18).pack(side="left")
-        self._muted(lvl, "Level", width=62, anchor="w").pack(side="left")
-        exp = ctk.CTkFrame(head, fg_color="transparent")
-        exp.pack(side="left", padx=4)
-        ctk.CTkLabel(exp, text="", image=self._ctk_icon("exp", 16), width=18).pack(side="left")
-        self._muted(exp, "EXP", width=82, anchor="w").pack(side="left")
-        rk = ctk.CTkFrame(head, fg_color="transparent")
-        rk.pack(side="left", padx=4)
-        ctk.CTkLabel(rk, text="", image=self._ctk_icon("rank", 16), width=18).pack(side="left")
-        self._muted(rk, "Rank", width=42, anchor="w").pack(side="left")
+    def _life_by_id(self, life_id: str) -> dict | None:
         if self.save is None:
+            return None
+        for life in self.save.lives():
+            if life["id"] == life_id:
+                return life
+        return None
+
+    def _stash_life_widgets(self) -> None:
+        for life_id in set(self.level_entries) | set(self.exp_entries) | set(self.rank_entries):
+            try:
+                level = int(self.level_entries[life_id].get()) if life_id in self.level_entries else 0
+                exp = int(self.exp_entries[life_id].get()) if life_id in self.exp_entries else 0
+                rank = int(self.rank_entries[life_id].get()) if life_id in self.rank_entries else 0
+            except (ValueError, KeyError):
+                continue
+            self._life_edits[life_id] = (level, exp, rank)
+
+    def _select_life(self, life_id: str) -> None:
+        self._stash_life_widgets()
+        self._selected_life = life_id
+        self._fill_lives()
+
+    def _fill_lives(self) -> None:
+        self._clear(self.lives_scroll)
+        self.level_entries = {}
+        self.exp_entries = {}
+        self.rank_entries = {}
+        if self.save is None:
+            self._muted(self.lives_scroll, "Open a save first.", anchor="w").pack(fill="x", padx=8, pady=8)
             return
-        for i, life in enumerate(self.save.lives()):
-            shade = theme.CARD if i % 2 == 0 else theme.ROW_ALT
-            r = ctk.CTkFrame(self.lives_scroll, fg_color=shade, corner_radius=theme.RADIUS_SM)
-            r.pack(fill="x", pady=2, padx=4)
-            ctk.CTkLabel(r, text="", image=self._ctk_icon(life["id"], 32), width=36).pack(side="left", padx=(6, 0), pady=6)
-            ctk.CTkLabel(r, text=life["name"], width=160, anchor="w", text_color=theme.TEXT).pack(side="left", padx=8)
-            e = self._entry(r, width=80)
-            e.insert(0, str(life["level"]))
+        by_id = {life["id"]: life for life in self.save.lives()}
+        if self._selected_life not in by_id:
+            self._selected_life = next(iter(by_id), None)
+        body = ctk.CTkFrame(self.lives_scroll, fg_color="transparent")
+        body.pack(fill="both", expand=True)
+        body.grid_columnconfigure(0, weight=3)
+        body.grid_columnconfigure(1, weight=2)
+        grid = ctk.CTkFrame(body, fg_color="transparent")
+        grid.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+        side = self._card(body)
+        side.grid(row=0, column=1, sticky="nsew")
+        for group, ids in LIFE_GROUPS:
+            self._muted(grid, group, anchor="w").pack(fill="x", padx=4, pady=(8, 4))
+            row = ctk.CTkFrame(grid, fg_color="transparent")
+            row.pack(fill="x", padx=4)
+            for i, life_id in enumerate(ids):
+                life = by_id.get(life_id)
+                if life is None:
+                    continue
+                selected = life_id == self._selected_life
+                rank = int(life["rank"])
+                card = ctk.CTkFrame(
+                    row,
+                    fg_color=theme.INPUT if selected else theme.CARD,
+                    corner_radius=theme.RADIUS_SM,
+                    border_width=2,
+                    border_color=theme.GOLD if selected else theme.BORDER,
+                )
+                card.grid(row=i // 3, column=i % 3, padx=4, pady=4, sticky="nsew")
+                btn = ctk.CTkButton(
+                    card,
+                    text="",
+                    image=self._ctk_icon(life_id, 36),
+                    fg_color="transparent",
+                    hover_color=theme.INPUT,
+                    command=lambda lid=life_id: self._select_life(lid),
+                    width=36,
+                    height=36,
+                )
+                btn.pack(pady=(8, 0))
+                ctk.CTkLabel(card, text=life["name"], text_color=theme.TEXT).pack()
+                badge = "No rank" if rank == 0 and life_id != "life0000" else f"Rank {rank}"
+                self._muted(card, f"{badge} · Lv {life['level']}").pack(pady=(0, 8))
+                row.grid_columnconfigure(i % 3, weight=1)
+        sel = by_id.get(self._selected_life or "")
+        if sel is None:
+            return
+        if sel["id"] in self._life_edits:
+            level, exp, rank = self._life_edits[sel["id"]]
+            sel = {**sel, "level": level, "exp": exp, "rank": rank}
+        ctk.CTkLabel(side, text="", image=self._ctk_icon(sel["id"], 48)).pack(pady=(16, 4))
+        ctk.CTkLabel(side, text=sel["name"], text_color=theme.TEXT, font=ctk.CTkFont(size=16, weight="bold")).pack()
+        form = ctk.CTkFrame(side, fg_color="transparent")
+        form.pack(fill="x", padx=16, pady=12)
+        for label, key, value, store in (
+            ("Level", "level", sel["level"], self.level_entries),
+            ("Exp", "exp", sel["exp"], self.exp_entries),
+            ("Rank", "rank", sel["rank"], self.rank_entries),
+        ):
+            r = ctk.CTkFrame(form, fg_color="transparent")
+            r.pack(fill="x", pady=4)
+            self._muted(r, label, width=60, anchor="w").pack(side="left")
+            e = self._entry(r, width=100)
+            e.insert(0, str(value))
             e.pack(side="left")
-            self.level_entries[life["id"]] = e
-            expv = self.save._life_exp.get(life["id"], (0, 0))[1]
-            ex = self._entry(r, width=100)
-            ex.insert(0, str(expv))
-            ex.pack(side="left", padx=4)
-            self.exp_entries[life["id"]] = ex
-            rkv = self.save._life_rank.get(life["id"], (0, 0))[1]
-            rr = self._entry(r, width=60)
-            rr.insert(0, str(rkv))
-            rr.pack(side="left", padx=4)
-            self.rank_entries[life["id"]] = rr
-        if self.level_entries:
-            self._primary(self.lives_scroll, "Apply", self.apply_lives, width=100).pack(pady=12)
+            store[sel["id"]] = e
+        self._primary(side, "Apply", self.apply_lives, width=100).pack(pady=(4, 16))
 
     def _fill_ginormosia(self) -> None:
         ahead = ctk.CTkFrame(self.gin_scroll, fg_color="transparent")
@@ -665,12 +726,11 @@ class EditorApp(ctk.CTk):
             self.save.money = int(self.gold_entry.get())
         if self.play_hours is not None or self.play_entry is not None:
             self.save.play_time_seconds = self._play_seconds_from_fields()
-        for life_id, entry in self.level_entries.items():
-            self.save.set_life_level(life_id, int(entry.get()))
-        for life_id, entry in self.exp_entries.items():
-            self.save.set_life_exp(life_id, int(entry.get()))
-        for life_id, entry in self.rank_entries.items():
-            self.save.set_life_rank(life_id, int(entry.get()))
+        self._stash_life_widgets()
+        for life_id, (level, exp, rank) in self._life_edits.items():
+            self.save.set_life_level(life_id, level)
+            self.save.set_life_exp(life_id, exp)
+            self.save.set_life_rank(life_id, rank)
         if self.island_entry is not None:
             self.save.island_name = self.island_entry.get()
         for area_id, now_entry in self.area_now.items():
@@ -706,12 +766,11 @@ class EditorApp(ctk.CTk):
         if self.save is None:
             return
         try:
-            for life_id, entry in self.level_entries.items():
-                self.save.set_life_level(life_id, int(entry.get()))
-            for life_id, entry in self.exp_entries.items():
-                self.save.set_life_exp(life_id, int(entry.get()))
-            for life_id, entry in self.rank_entries.items():
-                self.save.set_life_rank(life_id, int(entry.get()))
+            self._stash_life_widgets()
+            for life_id, (level, exp, rank) in self._life_edits.items():
+                self.save.set_life_level(life_id, level)
+                self.save.set_life_exp(life_id, exp)
+                self.save.set_life_rank(life_id, rank)
         except Exception as e:
             messagebox.showerror("FL-i Save Editor", str(e))
             self._set_status(str(e))

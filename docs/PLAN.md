@@ -24,5 +24,6 @@ Each phase ends with one Conventional Commit.
 | 16 | Window never shows or accepts the save key | `refactor: drop the save key from the window` |
 | 17 | Sidebar shell, in-memory edits, save list | `feat: open saves from a sidebar shell` |
 | 18 | Player page with hours and minutes | `feat: group player fields on one page` |
+| 19 | Lives as grouped cards | `feat: show lives as cards` |
 
 Later UI work is one phase per Conventional Commit (sidebar shell, then player, lives, backups, inventory, and later screens). Live editing is not a phase.

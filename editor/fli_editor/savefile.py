@@ -210,7 +210,16 @@ class SaveFile:
     def lives(self) -> list[dict]:
         out = []
         for life_id, (off, level) in self._life_lv.items():
-            out.append({"id": life_id, "name": LIFE_NAMES.get(life_id, life_id), "level": level, "offset": off})
+            out.append(
+                {
+                    "id": life_id,
+                    "name": LIFE_NAMES.get(life_id, life_id),
+                    "level": level,
+                    "offset": off,
+                    "exp": self._life_exp.get(life_id, (0, 0))[1],
+                    "rank": self._life_rank.get(life_id, (0, 0))[1],
+                }
+            )
         return out
 
     def set_life_level(self, life_id: str, level: int) -> None:

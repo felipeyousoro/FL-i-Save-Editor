@@ -23,6 +23,13 @@ AREA_NAMES = {
     "map200000_area014": "Drakesnout Range",
     "map200000_area015": "Fangshore Isles",
 }
+LIFE_GROUPS = (
+    ("Combat", ("life0001", "life0002", "life0003", "life0004")),
+    ("Gathering", ("life0005", "life0006", "life0007", "life0008")),
+    ("Crafting", ("life0009", "life0010", "life0011", "life0012", "life0013", "life0014")),
+    ("Brand New", ("life0000",)),
+)
+
 LIFE_NAMES = {
     "life0000": "Brand New",
     "life0001": "Paladin",
