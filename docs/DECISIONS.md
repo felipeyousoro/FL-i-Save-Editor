@@ -19,4 +19,5 @@
 | Real save in CI | No | Tests use a synthetic container. Local tests may use `FLI_SAVE` and the game exe. |
 | Product name | FL-i Save Editor | Window title and exe `FLiSaveEditor`. |
 | Backups | `%LOCALAPPDATA%\FLiSaveEditor\backups\` | SHA-256 next to each copy. |
+| README banner | Steam library hero 2x plus library logo PNG, text “Save Editor” | Official LEVEL-5 store art, not generated. Rebuild with `python editor/scripts/make_banner.py`. |
 | Play records | Patch `playCountData` ints in place | Nested in parsed `m_PlayData`; maps and arrays stay untouched. |
