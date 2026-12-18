@@ -2,7 +2,16 @@ from pathlib import Path
 
 import pytest
 
-from fli_editor.container import ContainerError, pack, pack_keeping_original, roundtrip_exact, unpack
+from fli_editor.container import (
+    ContainerError,
+    key_as_hex,
+    key_from_game,
+    pack,
+    pack_keeping_original,
+    parse_key_text,
+    roundtrip_exact,
+    unpack,
+)
 
 KEY = b"0123456789abcdef0123456789abcdef"
 
@@ -16,6 +25,20 @@ def test_synthetic_roundtrip():
     assert roundtrip_exact(raw, KEY)
     assert pack_keeping_original(gvas, KEY, raw) == raw
     assert pack_keeping_original(gvas + b"x", KEY, raw) != raw
+
+def test_parse_key_text():
+    assert parse_key_text("0123456789abcdef0123456789abcdef") == KEY
+    assert parse_key_text(KEY.hex()) == KEY
+    assert key_as_hex(KEY) == KEY.hex()
+    with pytest.raises(ContainerError):
+        parse_key_text("short")
+
+def test_key_from_game(tmp_path: Path):
+    raw = pack(b"GVAS" + b"\x00" * 64 + b"hello save", KEY)
+    blob = b"\x00\x00" + bytes(b"".join(bytes((c, 0)) for c in KEY)) + b"\x00\x00tail"
+    exe = tmp_path / "NFL1-Win64-Shipping.exe"
+    exe.write_bytes(blob)
+    assert key_from_game(exe, raw) == KEY
 
 def test_wrong_key():
     raw = pack(b"GVAS\x00test", KEY)

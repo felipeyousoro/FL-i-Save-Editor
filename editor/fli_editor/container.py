@@ -50,6 +50,41 @@ def key_from_game(exe: Path, raw: bytes) -> bytes | None:
             return key
     return None
 
+def key_as_hex(key: bytes) -> str:
+    if len(key) != 32:
+        raise ContainerError(f"AES key must be 32 bytes, got {len(key)}")
+    return key.hex()
+
+def remembered_aes_key_text() -> str:
+    try:
+        return paths.AES_KEY_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+def remember_aes_key_text(text: str) -> None:
+    paths.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    text = (text or "").strip()
+    if text:
+        paths.AES_KEY_FILE.write_text(text, encoding="utf-8")
+    elif paths.AES_KEY_FILE.exists():
+        paths.AES_KEY_FILE.unlink()
+
+def parse_key_text(text: str) -> bytes:
+    """32 ASCII characters, or 64 hex digits. Spaces and newlines ignored for hex."""
+    text = (text or "").strip()
+    if not text:
+        raise ContainerError("AES key field is empty")
+    compact = "".join(text.split())
+    if all(c in "0123456789abcdefABCDEF" for c in compact) and len(compact) == 64:
+        key = bytes.fromhex(compact)
+    elif len(text) == 32:
+        key = text.encode("ascii", errors="strict")
+    else:
+        raise ContainerError("AES key must be 32 ASCII characters or 64 hex digits")
+    if len(key) != 32:
+        raise ContainerError(f"AES key must be 32 bytes, got {len(key)}")
+    return key
+
 def load_key_file(path: Path | None = None) -> bytes:
     path = path or paths.KEY_FILE
     text = path.read_text(encoding="ascii")
@@ -58,8 +93,29 @@ def load_key_file(path: Path | None = None) -> bytes:
         raise ContainerError(f"AES key must be 32 bytes, got {len(key)}")
     return key
 
-def resolve_key(raw: bytes | None = None) -> bytes:
+def resolve_key(raw: bytes | None = None, *, typed_key: str | None = None, game_exe: Path | None = None) -> bytes:
     global _found_key
+    if typed_key and typed_key.strip():
+        key = parse_key_text(typed_key)
+        if raw is None:
+            _found_key = key
+            return key
+        try:
+            unpack(raw, key)
+            _found_key = key
+            return key
+        except ContainerError as e:
+            raise ContainerError("the AES key in the text field does not decrypt this save") from e
+
+    if game_exe is not None:
+        exe = steam.shipping_exe_from_hint(Path(game_exe))
+        if exe and raw is not None:
+            key = key_from_game(exe, raw)
+            if key:
+                _found_key = key
+                steam.remember_shipping_exe(exe)
+                return key
+
     if _found_key and raw is not None:
         try:
             unpack(raw, _found_key)
@@ -71,18 +127,20 @@ def resolve_key(raw: bytes | None = None) -> bytes:
 
     env = os.environ.get(paths.ENV_KEY)
     if env:
-        key = bytes.fromhex("".join(env.split()))
-        if len(key) != 32:
-            raise ContainerError("FLI_AES_KEY must be 32 bytes hex")
-        if raw is None:
-            _found_key = key
-            return key
         try:
-            unpack(raw, key)
-            _found_key = key
-            return key
+            key = parse_key_text(env)
         except ContainerError:
-            pass
+            key = None
+        if key is not None:
+            if raw is None:
+                _found_key = key
+                return key
+            try:
+                unpack(raw, key)
+                _found_key = key
+                return key
+            except ContainerError:
+                pass
 
     if paths.KEY_FILE.exists():
         file_key = load_key_file()
@@ -98,14 +156,15 @@ def resolve_key(raw: bytes | None = None) -> bytes:
 
     if raw is None:
         raise ContainerError("no key file and no save given to test game keys against")
-    for game in steam.find_game_dirs():
-        key = key_from_game(game / paths.SHIPPING_REL, raw)
+    for exe in steam.find_shipping_exes():
+        key = key_from_game(exe, raw)
         if key:
             _found_key = key
+            steam.remember_shipping_exe(exe)
             return key
     raise ContainerError(
-        "could not find the save key in the Fantasy Life i install "
-        f"(set {paths.ENV_GAME} or {paths.ENV_KEY})"
+        "This save is encrypted. The editor reads the AES key from the game file "
+        "NFL1-Win64-Shipping.exe. Install Fantasy Life i, or use Locate game… and pick that exe."
     )
 
 @dataclass

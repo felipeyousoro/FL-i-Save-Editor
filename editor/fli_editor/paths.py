@@ -47,7 +47,11 @@ APP_ID = "2993780"
 SHIPPING_REL = Path("Game") / "Binaries" / "Win64" / "NFL1-Win64-Shipping.exe"
 GAME_PROCESS_NAMES = ("NFL1-Win64-Shipping.exe", "EACLauncher.exe")
 
-BACKUP_ROOT = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))) / "FLiSaveEditor" / "backups"
+CONFIG_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))) / "FLiSaveEditor"
+BACKUP_ROOT = CONFIG_DIR / "backups"
+GAME_EXE_FILE = CONFIG_DIR / "game_exe.txt"
+AES_KEY_FILE = CONFIG_DIR / "aes_key.txt"
+SHIPPING_EXE_NAME = "NFL1-Win64-Shipping.exe"
 
 def pattern_file() -> Path | None:
     if os.environ.get(ENV_PATTERN):

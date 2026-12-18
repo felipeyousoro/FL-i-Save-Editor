@@ -5,15 +5,36 @@ from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
 
-from . import steam
+from . import container, steam
 from .savefile import SaveFile
 
 class EditorApp(ctk.CTk):
     def __init__(self) -> None:
         super().__init__()
         self.title("FL-i Save Editor")
-        self.geometry("640x420")
+        self.geometry("720x640")
         self.save: SaveFile | None = None
+
+        keys = ctk.CTkFrame(self)
+        keys.pack(fill="x", padx=12, pady=(12, 0))
+        ctk.CTkLabel(keys, text="AES save key (32 ASCII or 64 hex)").pack(anchor="w", padx=8, pady=(8, 0))
+        row_k = ctk.CTkFrame(keys)
+        row_k.pack(fill="x", padx=8, pady=(0, 8))
+        self.key_entry = ctk.CTkEntry(row_k, width=480)
+        self.key_entry.pack(side="left", fill="x", expand=True)
+        ctk.CTkButton(row_k, text="Extract from exe", command=self.extract_key, width=140).pack(side="left", padx=(8, 0))
+        remembered = container.remembered_aes_key_text()
+        if remembered:
+            self.key_entry.insert(0, remembered)
+        row_g = ctk.CTkFrame(keys)
+        row_g.pack(fill="x", padx=8, pady=(0, 8))
+        ctk.CTkLabel(row_g, text="Game exe").pack(side="left")
+        self.game_entry = ctk.CTkEntry(row_g, width=420)
+        self.game_entry.pack(side="left", fill="x", expand=True, padx=8)
+        exe = steam.remembered_shipping_exe()
+        if exe:
+            self.game_entry.insert(0, str(exe))
+        ctk.CTkButton(row_g, text="Browse…", command=self.locate_game, width=90).pack(side="left")
 
         bar = ctk.CTkFrame(self)
         bar.pack(fill="x", padx=12, pady=12)
@@ -33,12 +54,83 @@ class EditorApp(ctk.CTk):
         self.fields.pack(fill="both", expand=True, padx=12, pady=12)
         self.gold_entry: ctk.CTkEntry | None = None
 
-    def _load(self, path: Path) -> None:
+    def _typed_key(self) -> str | None:
+        text = self.key_entry.get().strip()
+        return text or None
+
+    def _set_key_text(self, text: str) -> None:
+        self.key_entry.delete(0, "end")
+        self.key_entry.insert(0, text)
+        container.remember_aes_key_text(text)
+
+    def extract_key(self) -> None:
+        hint = self._game_hint()
+        exe = steam.shipping_exe_from_hint(hint) if hint else None
+        if exe is None and not self.locate_game():
+            return
+        exe = steam.shipping_exe_from_hint(self._game_hint() or Path())
+        if exe is None:
+            messagebox.showerror("FL-i Save Editor", "Pick NFL1-Win64-Shipping.exe first.")
+            return
+        if self.save is not None:
+            raw = self.save.raw
+        else:
+            name = filedialog.askopenfilename(
+                title="Pick a *gamedata*.bin so the editor can test the key",
+                filetypes=[
+                    ("Fantasy Life i save", "*-gamedata.bin;*gamedata*.bin;*.bin"),
+                    ("All files", "*.*"),
+                ],
+            )
+            if not name:
+                return
+            raw = Path(name).read_bytes()
         try:
-            self.save = SaveFile.load(path)
+            key = container.key_from_game(exe, raw)
+        except OSError as e:
+            messagebox.showerror("FL-i Save Editor", str(e))
+            return
+        if key is None:
+            messagebox.showerror(
+                "FL-i Save Editor",
+                "No 32-byte save key in that exe decrypted this file. Pick the shipping exe, not a launcher.",
+            )
+            return
+        self._set_key_text(container.key_as_hex(key))
+        messagebox.showinfo("FL-i Save Editor", "Key extracted from the exe and pasted into the AES field.")
+
+    def _game_hint(self) -> Path | None:
+        text = self.game_entry.get().strip()
+        return Path(text) if text else None
+
+    def _persist_keys(self) -> None:
+        text = self.key_entry.get().strip()
+        if text:
+            container.remember_aes_key_text(text)
+        hint = self._game_hint()
+        if hint:
+            exe = steam.shipping_exe_from_hint(hint)
+            if exe:
+                steam.remember_shipping_exe(exe)
+
+    def _load(self, path: Path) -> None:
+        self._persist_keys()
+        try:
+            self.save = SaveFile.load(path, typed_key=self._typed_key(), game_exe=self._game_hint())
+        except container.ContainerError as e:
+            if "encrypted" in str(e).lower() and not self._typed_key() and self.locate_game():
+                try:
+                    self.save = SaveFile.load(path, typed_key=self._typed_key(), game_exe=self._game_hint())
+                except Exception as e2:
+                    messagebox.showerror("FL-i Save Editor", str(e2))
+                    return
+            else:
+                messagebox.showerror("FL-i Save Editor", str(e))
+                return
         except Exception as e:
             messagebox.showerror("FL-i Save Editor", str(e))
             return
+        self._set_key_text(container.key_as_hex(self.save.key))
         self.file_label.configure(text=str(path))
         self.version_label.configure(text=f"Save file version: {self.save.save_game_version}")
         self.engine_label.configure(text=f"Engine: {self.save.engine_version_string}")
@@ -169,16 +261,42 @@ class EditorApp(ctk.CTk):
 
     def open_save(self) -> None:
         name = filedialog.askopenfilename(
-            title="Open gamedata.bin",
-            filetypes=[("Fantasy Life i save", "*gamedata.bin"), ("All files", "*.*")],
+            title="Open a save (.bin)",
+            filetypes=[
+                ("Fantasy Life i save", "*-gamedata.bin;*gamedata*.bin;*.bin"),
+                ("All files", "*.*"),
+            ],
         )
         if name:
             self._load(Path(name))
 
+    def locate_game(self) -> bool:
+        name = filedialog.askopenfilename(
+            title="Select NFL1-Win64-Shipping.exe",
+            filetypes=[
+                ("Fantasy Life i", "NFL1-Win64-Shipping.exe"),
+                ("Executable", "*.exe"),
+                ("All files", "*.*"),
+            ],
+        )
+        if not name:
+            return False
+        exe = steam.shipping_exe_from_hint(Path(name))
+        if exe is None:
+            messagebox.showerror(
+                "FL-i Save Editor",
+                "Pick Game\\Binaries\\Win64\\NFL1-Win64-Shipping.exe inside the Fantasy Life i install.",
+            )
+            return False
+        steam.remember_shipping_exe(exe)
+        self.game_entry.delete(0, "end")
+        self.game_entry.insert(0, str(exe))
+        return True
+
     def open_steam_save(self) -> None:
         path = steam.default_save()
         if path is None:
-            messagebox.showinfo("FL-i Save Editor", "No Steam *gamedata.bin found. Use Open save…")
+            messagebox.showinfo("FL-i Save Editor", "No Steam save found. Use Open save… and pick any .bin")
             return
         self._load(path)
 

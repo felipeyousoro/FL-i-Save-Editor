@@ -145,6 +145,45 @@ def game_dir_in_library(lib: Path) -> Path | None:
                 return d
     return None
 
+def remembered_shipping_exe() -> Path | None:
+    try:
+        p = Path(paths.GAME_EXE_FILE.read_text(encoding="utf-8").strip())
+    except OSError:
+        return None
+    return p if p.is_file() else None
+
+def remember_shipping_exe(exe: Path) -> None:
+    paths.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    paths.GAME_EXE_FILE.write_text(str(Path(exe).resolve()), encoding="utf-8")
+
+def shipping_exe_from_hint(hint: Path) -> Path | None:
+    hint = Path(hint)
+    if hint.is_file() and hint.name.lower() == paths.SHIPPING_EXE_NAME.lower():
+        return hint
+    if hint.is_dir():
+        cand = hint / paths.SHIPPING_REL
+        if cand.is_file():
+            return cand
+        deep = hint / paths.SHIPPING_EXE_NAME
+        if deep.is_file():
+            return deep
+    return None
+
+def find_shipping_exes() -> list[Path]:
+    out: list[Path] = []
+
+    def add(p: Path | None) -> None:
+        if p and p.is_file() and all(str(p).lower() != str(o).lower() for o in out):
+            out.append(p)
+
+    add(remembered_shipping_exe())
+    env = os.environ.get(paths.ENV_GAME)
+    if env:
+        add(shipping_exe_from_hint(Path(env)))
+    for game in find_game_dirs():
+        add(game / paths.SHIPPING_REL)
+    return out
+
 def find_game_dirs() -> list[Path]:
     out: list[Path] = []
 

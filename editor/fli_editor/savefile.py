@@ -56,10 +56,22 @@ class SaveFile:
     _life_rank: dict[str, tuple[int, int]] = field(default_factory=dict)
 
     @classmethod
-    def load(cls, path: Path | str, key: bytes | None = None, schema: pattern.Schema | None = None) -> "SaveFile":
+    def load(
+        cls,
+        path: Path | str,
+        key: bytes | None = None,
+        schema: pattern.Schema | None = None,
+        *,
+        typed_key: str | None = None,
+        game_exe: Path | str | None = None,
+    ) -> "SaveFile":
         path = Path(path)
         raw = path.read_bytes()
-        key = key or container.resolve_key(raw)
+        key = key or container.resolve_key(
+            raw,
+            typed_key=typed_key,
+            game_exe=Path(game_exe) if game_exe else None,
+        )
         gvas = container.unpack(raw, key).gvas
         schema = schema or pattern.load_schema()
         header, _ = parse_header(gvas, schema)

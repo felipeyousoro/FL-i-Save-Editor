@@ -9,5 +9,8 @@ def test_labels_exist():
         pytest.skip(f"no display: {e}")
     try:
         assert "Save file version" in app.version_label.cget("text")
+        assert app.key_entry is not None
+        assert app.game_entry is not None
+        assert hasattr(app, "extract_key")
     finally:
         app.destroy()
